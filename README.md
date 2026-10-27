@@ -1,0 +1,41 @@
+# XL SQL ARTISANAL ENGINE
+
+## RESUME
+
+## COMPONENTS
+
+## FUNCTIONALITY
+
+## CLAUSES
+
+1. INSERT
+1. SELECT
+1. UPDATE
+1. DELETE
+
+## ToDos
+
+- [ ] VERSION
+- [ ] CREATE TABLE (FOR NEW VERSIONS)
+- [ ] AVG
+- [ ] COUNT
+- [ ] MAX
+- [ ] MIN
+- [ ] SUM
+- [ ] PASSWORD (ENC/DEC, SHA, SHA1, MD5)
+- [ ] AS (ALIASES)
+- [ ] JOIN
+- [ ] INNER JOIN
+- [ ] JOIN LEFT
+- [ ] JOIN RIGTH
+- [ ] BEGIN
+- [ ] CLOSE
+- [ ] COMMIT
+- [ ] CURSOR
+- [ ] ROLLBACK
+- [ ] ORDER BY
+- [ ] ASC
+- [ ] DES
+- [ ] LIMIT (WITH DESPLACING AND LIMIT)
+- [ ] DISTINCT (OR UNIQUES)
+- [ ] CONCAT
