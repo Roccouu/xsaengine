@@ -10,8 +10,55 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ==============================================================================
-' CLASS: clsXlRecordset (Versión Avanzada y Robusta)
+' A. MODULE INFORMATION AREA
 ' ==============================================================================
+
+' ==============================================================================
+' CLASS: XSAEngine::XSARecordset (Class Excel SQL Artisanal Engine)
+' DESCRIPTION: Recordset for 1 to bulk requests
+' ==============================================================================
+
+' ======================= MODULE XSAENGINE CORE STRUCTURE ======================
+' ============================== CREDITS AND LICENSE ===========================
+' LICENSE & ACKNOWLEDGMENTS
+'
+' MIT License
+'
+' Copyright (c) 2026
+' Roberto Carlos Romay Medina
+'
+' Permission is hereby granted, free of charge, to any person obtaining a copy
+' of this software and associated documentation files (the "Software"), to deal
+' in the Software without restriction, including without limitation the rights
+' to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+' copies of the Software, and to permit persons to whom the Software is
+' furnished to do so, subject to the following conditions:
+'
+' The above copyright notice and this permission notice shall be included in all
+' copies or substantial portions of the Software.
+'
+' THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+' IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+' FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+' AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+' LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+' OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+' SOFTWARE.
+'
+' ================================ CREDITS ================================
+' Acknowledgments to
+'  - Gemini
+'  - StarUML v7.0
+'  - Pencil v3.1.1
+'  - VSCode v1.146
+'  - MS Excel v16
+'  - VBA7.1 V1158
+'
+' Roccou: Lets go for more!
+' GitHub: https://github.com/roccouu/
+' 2026, POTOSÍ - BOLIVIA
+' Acknowledgments to Dark World Systems & Alter Ego Projects
+' =========================================================================
 
 Private pVecArray As Variant
 Private pRngRange As Range
@@ -72,8 +119,8 @@ Public Property Get LobListObject() As Excel.ListObject: Set LobListObject = pLo
 Public Property Let strTableNameLO(ByVal rhs As String): Let pStrTableNameLO = rhs: End Property
 Public Property Get strTableNameLO() As String: strTableNameLO = pStrTableNameLO: End Property
 
-Public Property Let StrTableName(ByVal rhs As String): Let pStrTableName = rhs: End Property
-Public Property Get StrTableName() As String: StrTableName = pStrTableName: End Property
+Public Property Let strTableName(ByVal rhs As String): Let pStrTableName = rhs: End Property
+Public Property Get strTableName() As String: strTableName = pStrTableName: End Property
 
 Public Property Let LngNumRows(ByVal rhs As Long): Let pLngNumRows = rhs: End Property
 Public Property Get LngNumRows() As Long: LngNumRows = pLngNumRows: End Property

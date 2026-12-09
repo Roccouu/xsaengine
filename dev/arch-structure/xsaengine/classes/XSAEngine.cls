@@ -15,9 +15,9 @@ Option Explicit
 
 ' ==============================================================================
 ' CLASS: XSAEngine (Class Excel SQL Artisanal Engine)
-' DESCRIPTION: Motor artesanal en memoria RAM para consultas SQL SELECT,
-'              Bulk, y gestiï¿½n optimizada sobre ListObjects de Excel,
-'              emitiendo objetos clsXlRecordset robustos.
+' DESCRIPTION: Artisanal in RAM memory for SQL requests using Bulk operations
+'              optimized gestion on Excel's ListObjects, producing XSARecordsets
+'              robust objects.
 ' ==============================================================================
 
 ' ======================= MODULE XSAENGINE CORE STRUCTURE ======================
@@ -47,24 +47,20 @@ Option Explicit
 ' OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 ' SOFTWARE.
 '
-'
+' ================================ CREDITS ================================
 ' Acknowledgments to
-'  - StarUML v2.8.0
-'  - Pencil v3.0.3
-'  - VSCode v1.41.0
-'  - InkScape v0.92.4
-'  - Gimp v2.10.2
-'  - Just Color Picker v4.6
-'  - Office RibbonX Editor | Fernando Andreu v1.5.1.418
-'  - MS Excel v1911
-'  - VBA7.1 V1091
+'  - Gemini
+'  - StarUML v7.0
+'  - Pencil v3.1.1
+'  - VSCode v1.146
+'  - MS Excel v16
+'  - VBA7.1 V1158
 '
 ' Roccou: Lets go for more!
 ' GitHub: https://github.com/roccouu/
-' ExcliqLite's home page: https://roccouu.github.io/ExcliqLite/
-' ExcliqLite's repo: https://github.com/Roccouu/ExcliqLite
-' 2019, POTOSÃ - BOLIVIA
-' ============================== CREDITS AND LICENSE =============================== '
+' 2026, POTOSÍ - BOLIVIA
+' Acknowledgments to Dark World Systems & Alter Ego Projects
+' ==============================================================================
 
 ' ==============================================================================
 ' B. PRIVATE GLOBAL VARIABLES AREA
@@ -85,7 +81,7 @@ Private pStrErrorSource  As String
 ' Enum for query string sanitization
 Private Enum en_XLCRUD
     xsaSET = 1
-    xsaGET
+    XSAGet
     xsaUPD
     xsaDEL
 End Enum
@@ -301,7 +297,7 @@ End Property
 
 Private Sub Class_Initialize()
     Set pColRecordsets = New Collection
-    Let pBooThisWorkBook = True ' False
+    Let pBooThisWorkBook = False
     Let pBooSilenceMode = False
 End Sub
 
@@ -767,7 +763,7 @@ Private Function FncAtomValidateSqlSyntax( _
                     End If
                End If
                
-          Case xsaGET
+          Case XSAGet
                If booIsValid And booIsSelect Then
                     'If VBA.InStr(1, strUpperSql, "FROM", vbTextCompare) = 0 Then
                     If Not FncUtilValidateSelectSyntax(strCleanSql, StrErrorMsg) Then
@@ -2364,7 +2360,7 @@ End Function
 ' ----------------------------------------------------------
 ' 27/09/26  Roccou       Refactored
 ' --------------------------------------------------------------------------
-Public Function FncUtilCountWordInString(ByVal StrStringSource As String, Optional ByVal StrNeedle As String = ";") As Long
+Private Function FncUtilCountWordInString(ByVal StrStringSource As String, Optional ByVal StrNeedle As String = ";") As Long
    
      ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "FncUtilCountWordInString"
@@ -3116,7 +3112,7 @@ Private Function FncUtilFieldExists( _
      Dim dotParts() As String
      Dim strHeaderItem As String
      Dim strCleanField As String
-     Dim booFound As Boolean
+     Dim BooFound As Boolean
      Dim lngCol As Long
      Dim lngUb As Long
      Dim lngLb As Long
@@ -3125,7 +3121,7 @@ Private Function FncUtilFieldExists( _
      On Error GoTo EH
      
      Let FncUtilFieldExists = False
-     Let booFound = False
+     Let BooFound = False
      Let strCleanField = VBA.Trim(StrFieldName)
      
      If Not VBA.IsArray(ArrHeaders) Or VBA.Len(strCleanField) = 0 Then
@@ -3151,12 +3147,12 @@ Private Function FncUtilFieldExists( _
           End If
           
           If VBA.StrComp(VBA.Trim(strHeaderItem), strCleanField, vbTextCompare) = 0 Then
-               Let booFound = True
+               Let BooFound = True
                Exit For
           End If
      Next lngCol
      
-     Let FncUtilFieldExists = booFound
+     Let FncUtilFieldExists = BooFound
      
 EH:  ' PROGRAM FOOTER ZONE -----------------------------------
      Call xsa_error_raise(sFn, VBA.Err.Description)
@@ -3295,7 +3291,7 @@ Private Function FncUtilValidateConditionsAndModifiers( _
      Dim strToken As String
      Dim strColCandidate As String
      Dim cleanTokensExpr As String
-     Dim booFound As Boolean
+     Dim BooFound As Boolean
      Dim lngOpPos As Long
      Dim i As Long
      Dim j As Long
@@ -3353,16 +3349,16 @@ Private Function FncUtilValidateConditionsAndModifiers( _
              End If
              
              ' Verify against header list using FncUtilFieldExists
-             Let booFound = FncUtilFieldExists(strColCandidate, ArrHeaders)
+             Let BooFound = FncUtilFieldExists(strColCandidate, ArrHeaders)
              
-             If Not booFound Then
+             If Not BooFound Then
                  Let StrErrorMsg = sFn & "Validation Error: Referenced column '" & strColCandidate & "' in condition/token clause does not exist."
                  Exit For
              End If
          End If
      Next i
      
-     Let FncUtilValidateConditionsAndModifiers = booFound
+     Let FncUtilValidateConditionsAndModifiers = BooFound
     
 EH:  ' PROGRAM FOOTER ZONE -----------------------------------
      Call xsa_error_raise(sFn, VBA.Err.Description)
@@ -3464,7 +3460,7 @@ Private Function FncUtilValidateSelectColumns( _
      Dim colList() As String
      Dim strCleanField As String
      Dim strMissingFields As String
-     Dim booFound As Boolean
+     Dim BooFound As Boolean
      Dim lngValidCount As Long
      Dim i As Long, j As Long
      
@@ -3495,9 +3491,9 @@ Private Function FncUtilValidateSelectColumns( _
                Let strCleanField = VBA.Trim(Split(strCleanField, " AS ", , vbTextCompare)(0))
           End If
           
-          Let booFound = FncUtilFieldExists(strCleanField, ArrHeaders)
+          Let BooFound = FncUtilFieldExists(strCleanField, ArrHeaders)
           
-          If booFound Then
+          If BooFound Then
                Let lngValidCount = lngValidCount + 1
                ReDim Preserve colList(0 To lngValidCount)
                Let colList(lngValidCount) = VBA.Trim(arrRequested(i))
@@ -4203,7 +4199,7 @@ End Function
 ' --------------------------------------------------------------------------
 Private Function FncSanitizeSingleQuery( _
      ByVal StrQuery As String, _
-     Optional EnCRUD As en_XLCRUD = xsaGET, _
+     Optional EnCRUD As en_XLCRUD = XSAGet, _
      Optional ByRef StrErrorMsg As String) As String
 
      ' VARIABLES DECLARATION ZONE ----------------------------------
@@ -4241,7 +4237,7 @@ Private Function FncSanitizeSingleQuery( _
           Case xsaSET
                Let BooSuccess = (VBA.StrComp(strCRUDCommand, "INSERT", vbTextCompare) = 0)
                Let StrErrorMsg = "FncSanitizeSingleQuery, Error: Instruction required is INSERT."
-          Case xsaGET
+          Case XSAGet
                Let BooSuccess = (VBA.StrComp(strCRUDCommand, "SELECT", vbTextCompare) = 0) Or (VBA.InStr(1, VBA.UCase(strCleanQuery), "VERSION()", vbTextCompare) > 0)
                Let StrErrorMsg = "FncSanitizeSingleQuery, Error: Instruction required is SELECT."
           Case xsaUPD
@@ -6417,7 +6413,7 @@ Private Function fnc__get_rst_data( _
      End If
      
      ' VALIDATE QUERY STRING
-     If Not FncAtomValidateSqlSyntax(StrQuery, StrMsgError, xsaGET) Then
+     If Not FncAtomValidateSqlSyntax(StrQuery, StrMsgError, XSAGet) Then
           Let BooSuccess = False
           Let LngQueryRows = 0
           Exit Function
@@ -7529,7 +7525,7 @@ Private Function mtd__get_rst_as_object(ByVal StrQuery As String) As XSARecordse
      Let StrMsgError = "Success!"
      
      ' 1. Sanitize querystring
-     Let strQueryLocal = VBA.Trim(FncSanitizeSingleQuery(StrQuery, xsaGET, StrMsgError))
+     Let strQueryLocal = VBA.Trim(FncSanitizeSingleQuery(StrQuery, XSAGet, StrMsgError))
 
      ' 2. Standard Single Table Query Parsing
      Set TargetTable = fnc__get_rst_data(strQueryLocal, vecProcessedData, lngIndexAutoincrement, LngQueryRows, LngQueryCols, BooSuccess, booAllTable, StrMsgError)
@@ -7832,7 +7828,7 @@ Private Function mtd__get_rst_as_structure(ByVal StrQuery As String) As gty_XLDB
      Let StrMsgError = "Success!"
      
      ' 1. Sanitize query string
-     Let strQueryLocal = VBA.Trim(FncSanitizeSingleQuery(StrQuery, xsaGET))
+     Let strQueryLocal = VBA.Trim(FncSanitizeSingleQuery(StrQuery, XSAGet))
 
      ' 2. Standard Single Table Query Parsing
      Set TargetTable = fnc__get_rst_data(strQueryLocal, vecProcessedData, lngIndexAutoincrement, LngQueryRows, LngQueryCols, BooSuccess, booAllTable, StrMsgError)
@@ -9925,21 +9921,6 @@ Private Function mtd__begin_transaction() As Boolean
           Let booSnapShoot = mtd__snapshoot_transaction_start(Application.ActiveWorkbook)
      End If
      
-'     If Application.ActiveWorkbook Is Nothing Then
-'         Let pStrMsgResponse = sFn & ", Error:" & VBA.vbNewLine & "No active workbook found for transaction snapshot."
-'         Let mtd__begin_transaction = False
-'         Exit Function
-'     End If
-'
-'     For Each ws In Application.ActiveWorkbook.Worksheets
-'         For Each Tbl In ws.ListObjects
-'             If Not Tbl.DataBodyRange Is Nothing Then
-'                 Let arrSnapshot = Tbl.DataBodyRange.Value2
-'                 Call pColTransactionSnapshots.Add(arrSnapshot, Tbl.Name)
-'             End If
-'         Next Tbl
-'     Next ws
-     
      Let pBooInTransaction = booSnapShoot
      Let pStrMsgResponse = "Success!"
      Let mtd__begin_transaction = True
@@ -10197,7 +10178,6 @@ Private Function mtd__snapshoot_transaction( _
      Dim Wbk As Excel.Workbook
      Dim ws As Excel.Worksheet
      Dim Tbl As Excel.ListObject
-     Dim arrSnapshot() As Variant
      
      Dim booSelectedBook As Boolean
      
@@ -10214,12 +10194,12 @@ Private Function mtd__snapshoot_transaction( _
           End If
           
           Set Wbk = wbkSnap.Worksheets
+          Set pColTransactionSnapshots = New Collection
           
           For Each ws In Wbk
               For Each Tbl In ws.ListObjects
                   If Not Tbl.DataBodyRange Is Nothing Then
-                      Let arrSnapshot = Tbl.DataBodyRange.Value2
-                      Call pColTransactionSnapshots.Add(Array(Wbk.Name, ws.Name, arrSnapshot), Tbl.Name)
+                      Call pColTransactionSnapshots.Add(Array(wbkSnap.Name, ws.Name, Tbl.Name, Tbl.DataBodyRange.Value2))
                   End If
               Next Tbl
           Next ws
@@ -10231,13 +10211,13 @@ Private Function mtd__snapshoot_transaction( _
               Let mtd__snapshoot_transaction = False
               Exit Function
           End If
+          Set pColTransactionSnapshots = New Collection
           
           For Each ws In wbkSnap.Worksheets
                For Each Tbl In ws.ListObjects
                     Let booSelectedBook = (VBA.StrComp(StrTableNameSnap, Tbl.Name, vbTextCompare) = 0)
                     If booSelectedBook And Not Tbl.DataBodyRange Is Nothing Then
-                         Let arrSnapshot = Tbl.DataBodyRange.Value2
-                         Call pColTransactionSnapshots.Add(Array(wbkSnap.Name, ws.Name, arrSnapshot), Tbl.Name)
+                         Call pColTransactionSnapshots.Add(Array(wbkSnap.Name, ws.Name, Tbl.Name, Tbl.DataBodyRange.Value2))
                     End If
                Next Tbl
           Next ws
@@ -10251,7 +10231,6 @@ Private Function mtd__snapshoot_transaction( _
      If Not Wbk Is Nothing Then Set Wbk = Nothing
      If Not ws Is Nothing Then Set ws = Nothing
      If Not Tbl Is Nothing Then Set Tbl = Nothing
-     Erase arrSnapshot
      
      Exit Function
      
@@ -10260,7 +10239,6 @@ EH:
      If Not wbkSnap Is Nothing Then Set wbkSnap = Nothing
      If Not ws Is Nothing Then Set ws = Nothing
      If Not Tbl Is Nothing Then Set Tbl = Nothing
-     Erase arrSnapshot
      
      Let pStrMsgResponse = sFn & ", " & VBA.vbNewLine & "Critical Error: " & VBA.vbNewLine & Err.Description
      Let mtd__snapshoot_transaction = False
@@ -10416,7 +10394,7 @@ End Function
 ' --------------------------------------------------------------------------
 ' 16/09/26      Roccou & Gemini     Refactored to Object Return
 ' --------------------------------------------------------------------------
-Public Function XLGetS(ByVal StrQuery As String) As gty_XLDB_RECORDSET
+Friend Function XLGetS(ByVal StrQuery As String) As gty_XLDB_RECORDSET
 
      On Error GoTo EH
      Let XLGetS = xsa_get_s(StrQuery)
@@ -10434,7 +10412,7 @@ End Function
 ' Arguments:    strQuery: Multiple SQL queries separated by semicolon
 ' Returns:      clsXlRecordset() Array of recordset objects
 ' --------------------------------------------------------------------------
-Public Function XLGetSBulkArray(ByVal StrQuery As String) As gty_XLDB_RECORDSET()
+Friend Function XLGetSBulkArray(ByVal StrQuery As String) As gty_XLDB_RECORDSET()
 
      On Error GoTo EH
 
