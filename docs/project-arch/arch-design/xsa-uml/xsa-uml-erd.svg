@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="Segoe UI, Arial, sans-serif">
+  <rect x="0" y="0" width="1120" height="560" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1088" height="528" rx="6" fill="#FFFFFF" stroke="#32331B" stroke-width="1.5"/>
+
+  <rect x="16" y="16" width="1088" height="44" rx="6" fill="#20039C"/>
+  <rect x="16" y="48" width="1088" height="12" fill="#20039C"/>
+  <text x="36" y="43" fill="#FFFFFF" font-size="16" font-weight="700">Diagrama ER — Catálogo maestro XSA_DBMS (sht_xsa_dbms)</text>
+  <text x="1084" y="42" text-anchor="end" fill="#FFFFFF" font-size="10.5">ThisWorkbook · VeryHidden por defecto</text>
+
+  <!-- tbl_xsa_dbs (B2) -->
+  <rect x="40" y="84" width="310" height="196" fill="#FFFFFF" stroke="#20039C" stroke-width="1.6"/>
+  <rect x="40" y="84" width="310" height="34" fill="#F2F1FA" stroke="#20039C" stroke-width="1.2"/>
+  <text x="52" y="106" fill="#20039C" font-size="12" font-weight="700">tbl_xsa_dbs</text>
+  <text x="338" y="105" text-anchor="end" fill="#32331B" font-size="9.5">B2</text>
+  <text x="52" y="136" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">PK</tspan>  db_id : LONG</text>
+  <text x="52" y="154" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">UQ</tspan>  db_name : STRING</text>
+  <text x="52" y="172" fill="#32331B" font-size="10.2">wbk_name : STRING</text>
+  <text x="52" y="190" fill="#32331B" font-size="10.2">default_sheet : STRING</text>
+  <text x="52" y="208" fill="#32331B" font-size="10.2">visibility_mode : STRING</text>
+  <text x="52" y="226" fill="#32331B" font-size="10.2">status : STRING (ACTIVE)</text>
+  <text x="52" y="244" fill="#32331B" font-size="10.2">created_at : DOUBLE</text>
+  <text x="52" y="268" fill="#32331B" font-size="9.3">Clave lógica usada por hijos: db_name</text>
+
+  <!-- tbl_xsa_reg (B8) -->
+  <rect x="410" y="84" width="310" height="214" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.4"/>
+  <rect x="410" y="84" width="310" height="34" fill="#F6F6FA" stroke="#1F1B33" stroke-width="1.1"/>
+  <text x="422" y="106" fill="#1F1B33" font-size="12" font-weight="700">tbl_xsa_reg</text>
+  <text x="708" y="105" text-anchor="end" fill="#32331B" font-size="9.5">B8</text>
+  <text x="422" y="136" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">PK</tspan>  reg_id : LONG</text>
+  <text x="422" y="154" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">FK*</tspan> db_name : STRING</text>
+  <text x="422" y="172" fill="#1F1B33" font-size="10.2">logical_name : STRING</text>
+  <text x="422" y="190" fill="#32331B" font-size="10.2">physical_name : STRING</text>
+  <text x="422" y="208" fill="#32331B" font-size="10.2">sheet_name : STRING</text>
+  <text x="422" y="226" fill="#32331B" font-size="10.2">field_ai : STRING</text>
+  <text x="422" y="244" fill="#32331B" font-size="10.2">field_max_id : LONG</text>
+  <text x="422" y="262" fill="#32331B" font-size="10.2">schema_def : STRING</text>
+  <text x="422" y="286" fill="#32331B" font-size="9.3">Única por (db_name, logical_name)</text>
+
+  <!-- tbl_xsa_rel (B14) -->
+  <rect x="774" y="84" width="306" height="214" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.4"/>
+  <rect x="774" y="84" width="306" height="34" fill="#F6F6FA" stroke="#1F1B33" stroke-width="1.1"/>
+  <text x="786" y="106" fill="#1F1B33" font-size="12" font-weight="700">tbl_xsa_rel</text>
+  <text x="1068" y="105" text-anchor="end" fill="#32331B" font-size="9.5">B14</text>
+  <text x="786" y="136" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">PK</tspan>  rel_id : LONG</text>
+  <text x="786" y="154" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">FK*</tspan> db_name : STRING</text>
+  <text x="786" y="172" fill="#32331B" font-size="10.2">rel_name : STRING</text>
+  <text x="786" y="190" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">FK*</tspan> child_table : STRING</text>
+  <text x="786" y="208" fill="#32331B" font-size="10.2">child_column : STRING</text>
+  <text x="786" y="226" fill="#1F1B33" font-size="10.2"><tspan font-weight="700">FK*</tspan> parent_table : STRING</text>
+  <text x="786" y="244" fill="#32331B" font-size="10.2">parent_column : STRING</text>
+  <text x="786" y="262" fill="#32331B" font-size="10.2">on_rules : STRING (DEL/UPD)</text>
+  <text x="786" y="286" fill="#32331B" font-size="9.3">Describe FKs de tablas de usuario</text>
+
+  <!-- tbl_xsa_ses (B20) -->
+  <rect x="40" y="330" width="340" height="172" fill="#FFFFFF" stroke="#989C03" stroke-width="1.5"/>
+  <rect x="40" y="330" width="340" height="32" fill="#F8F8F4" stroke="#989C03" stroke-width="1.1"/>
+  <text x="52" y="351" fill="#1F1B33" font-size="12" font-weight="700">tbl_xsa_ses</text>
+  <text x="368" y="350" text-anchor="end" fill="#32331B" font-size="9.5">B20</text>
+  <text x="52" y="380" fill="#1F1B33" font-size="10.1"><tspan font-weight="700">PK</tspan>  session_token : STRING</text>
+  <text x="52" y="397" fill="#1F1B33" font-size="10.1"><tspan font-weight="700">FK*</tspan> user_name : STRING</text>
+  <text x="52" y="414" fill="#32331B" font-size="10.1">machine_name : STRING</text>
+  <text x="52" y="431" fill="#1F1B33" font-size="10.1"><tspan font-weight="700">FK*</tspan> active_db : STRING (nullable)</text>
+  <text x="52" y="448" fill="#32331B" font-size="10.1">role_level : STRING</text>
+  <text x="52" y="465" fill="#32331B" font-size="10.1">started_at · last_ping_at : DOUBLE</text>
+  <text x="52" y="482" fill="#32331B" font-size="10.1">status : STRING (ACTIVE)</text>
+
+  <!-- tbl_xsa_usr (B26) -->
+  <rect x="456" y="330" width="320" height="172" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.4"/>
+  <rect x="456" y="330" width="320" height="32" fill="#F6F6FA" stroke="#1F1B33" stroke-width="1.1"/>
+  <text x="468" y="351" fill="#1F1B33" font-size="12" font-weight="700">tbl_xsa_usr</text>
+  <text x="764" y="350" text-anchor="end" fill="#32331B" font-size="9.5">B26</text>
+  <text x="468" y="380" fill="#1F1B33" font-size="10.1"><tspan font-weight="700">PK</tspan>  user_id : LONG</text>
+  <text x="468" y="397" fill="#1F1B33" font-size="10.1"><tspan font-weight="700">UQ</tspan>  user_name : STRING</text>
+  <text x="468" y="414" fill="#32331B" font-size="10.1">credentials : STRING</text>
+  <text x="468" y="431" fill="#32331B" font-size="10.1">role_level : STRING</text>
+  <text x="468" y="448" fill="#32331B" font-size="10.1">allowed_dbs : STRING (* o lista)</text>
+  <text x="468" y="465" fill="#32331B" font-size="10.1">is_active : BOOL</text>
+  <text x="468" y="488" fill="#32331B" font-size="9.2">allowed_dbs se guarda, sin filtro por BD hoy</text>
+
+  <!-- Nota de arquitectura -->
+  <rect x="812" y="330" width="268" height="172" rx="4" fill="#F8F8F4" stroke="#9C7803" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="826" y="352" fill="#1F1B33" font-size="11" font-weight="700">Reglas fieles al código</text>
+  <text x="826" y="374" fill="#32331B" font-size="9.7">1. FK* = vínculo por código VBA,</text>
+  <text x="826" y="389" fill="#32331B" font-size="9.7">no registrado en tbl_xsa_rel.</text>
+  <text x="826" y="410" fill="#32331B" font-size="9.7">2. Las tablas de usuario viven en</text>
+  <text x="826" y="425" fill="#32331B" font-size="9.7">sht_&lt;bd&gt; como lo_&lt;bd&gt;_&lt;tbl&gt;.</text>
+  <text x="826" y="446" fill="#32331B" font-size="9.7">3. B2..B26 son anclas iniciales;</text>
+  <text x="826" y="461" fill="#32331B" font-size="9.7">crecen hacia abajo al insertar.</text>
+  <text x="826" y="482" fill="#32331B" font-size="9.7">4. reg_atom__* lee otro layout.</text>
+
+  <!-- dbs 1__0..* reg -->
+  <line x1="350" y1="154" x2="410" y2="154" stroke="#20039C" stroke-width="1.6"/>
+  <line x1="360" y1="147" x2="360" y2="161" stroke="#20039C" stroke-width="1.5"/>
+  <circle cx="394" cy="154" r="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.4"/>
+  <path d="M 410 147 L 399 154 L 410 161" fill="none" stroke="#20039C" stroke-width="1.4"/>
+
+  <!-- reg 1__0..* rel (child y parent) -->
+  <line x1="720" y1="190" x2="774" y2="190" stroke="#20039C" stroke-width="1.5"/>
+  <line x1="730" y1="183" x2="730" y2="197" stroke="#20039C" stroke-width="1.4"/>
+  <path d="M 774 183 L 762 190 L 774 197" fill="none" stroke="#20039C" stroke-width="1.4"/>
+
+  <line x1="720" y1="226" x2="774" y2="226" stroke="#20039C" stroke-width="1.5"/>
+  <line x1="730" y1="219" x2="730" y2="233" stroke="#20039C" stroke-width="1.4"/>
+  <path d="M 774 219 L 762 226 L 774 233" fill="none" stroke="#20039C" stroke-width="1.4"/>
+
+  <!-- dbs 1__0..* rel (vía db_name) -->
+  <path d="M 195 84 V 70 H 927 V 84" fill="none" stroke="#9C7803" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="560" y="67" text-anchor="middle" fill="#1F1B33" font-size="9.3">1 : 0..* por db_name (cascada en drop_db)</text>
+
+  <!-- dbs 0..1__0..* ses (active_db) -->
+  <line x1="195" y1="280" x2="195" y2="330" stroke="#9C7803" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <circle cx="195" cy="291" r="4" fill="#FFFFFF" stroke="#9C7803" stroke-width="1.4"/>
+  <path d="M 188 330 L 195 318 L 202 330" fill="none" stroke="#9C7803" stroke-width="1.4"/>
+  <text x="206" y="310" fill="#1F1B33" font-size="9.3">active_db</text>
+
+  <!-- usr 0..1__0..* ses (user_name; host implícito puede no estar en usr) -->
+  <line x1="456" y1="397" x2="380" y2="397" stroke="#9C7803" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <circle cx="444" cy="397" r="4" fill="#FFFFFF" stroke="#9C7803" stroke-width="1.4"/>
+  <path d="M 380 390 L 392 397 L 380 404" fill="none" stroke="#9C7803" stroke-width="1.4"/>
+  <text x="418" y="388" text-anchor="middle" fill="#1F1B33" font-size="9.2">user_name</text>
+
+  <text x="40" y="528" fill="#1F1B33" font-size="9.8">Línea continua (#20039C): vínculo estructural del catálogo · Discontinua (#9C7803): referencia lógica / opcional (host o modo libre)</text>
+</svg>

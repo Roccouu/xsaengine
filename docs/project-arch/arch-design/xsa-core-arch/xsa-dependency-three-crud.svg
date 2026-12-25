@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 355" width="1120" height="355" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="c-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#20039C"/>
+    </marker>
+    <marker id="c-cross" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9C7803"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="355" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1088" height="323" rx="6" fill="#FFFFFF" stroke="#32331B" stroke-width="1.5"/>
+  <rect x="16" y="16" width="1088" height="40" rx="6" fill="#20039C"/>
+  <rect x="16" y="44" width="1088" height="12" fill="#20039C"/>
+  <text x="36" y="41" fill="#FFFFFF" font-size="15" font-weight="700">Árbol de dependencias — Componente CRUD (INSERT · SELECT · UPDATE · DELETE)</text>
+
+  <rect x="40" y="74" width="242" height="54" rx="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.3"/>
+  <text x="161" y="95" text-anchor="middle" fill="#20039C" font-size="11.5" font-weight="700">XSASet -&gt; set_mtd__*</text>
+  <text x="161" y="113" text-anchor="middle" fill="#32331B" font-size="9.8">set_core__main / main_bulkwork</text>
+
+  <rect x="306" y="74" width="242" height="54" rx="4" fill="#FFFFFF" stroke="#989C03" stroke-width="1.4"/>
+  <text x="427" y="95" text-anchor="middle" fill="#1F1B33" font-size="11.5" font-weight="700">XSAGet -&gt; get_mtd__*</text>
+  <text x="427" y="113" text-anchor="middle" fill="#32331B" font-size="9.8">CTE · UNION · JOIN · GROUP · WIN</text>
+
+  <rect x="572" y="74" width="242" height="54" rx="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.3"/>
+  <text x="693" y="95" text-anchor="middle" fill="#20039C" font-size="11.5" font-weight="700">XSAUpd -&gt; upd_mtd__*</text>
+  <text x="693" y="113" text-anchor="middle" fill="#32331B" font-size="9.8">upd_core__main / bulkwork / Gandalf</text>
+
+  <rect x="838" y="74" width="242" height="54" rx="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.3"/>
+  <text x="959" y="95" text-anchor="middle" fill="#20039C" font-size="11.5" font-weight="700">XSADel -&gt; del_mtd__*</text>
+  <text x="959" y="113" text-anchor="middle" fill="#32331B" font-size="9.8">del_core__main · partition_rows</text>
+
+  <!-- Capa SQL compartida -->
+  <rect x="40" y="158" width="510" height="62" rx="4" fill="#F2F1FA" stroke="#20039C" stroke-width="1.2"/>
+  <text x="56" y="178" fill="#20039C" font-size="11" font-weight="700">Frente SQL compartido (res_*)</text>
+  <text x="56" y="194" fill="#32331B" font-size="9.8">split_sql_blocks · lexer_xsa_directives · validate_sql_syntax · tokenize_sql</text>
+  <text x="56" y="209" fill="#32331B" font-size="9.8">evaluate_scalar_expr · evaluate_boolean_cond · eval_like_regex</text>
+
+  <!-- Pipeline DML -->
+  <rect x="572" y="158" width="508" height="62" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="588" y="178" fill="#1F1B33" font-size="11" font-weight="700">Escritura unificada SET / UPD (res_core__fnc_execute_dml_pipeline)</text>
+  <text x="588" y="194" fill="#32331B" font-size="9.8">build_column_rules -&gt; set_bulk_column_values (AI, AI_PRESERVE, R1C1)</text>
+  <text x="588" y="209" fill="#32331B" font-size="9.8">append_block_to_list_object | write_matrix_to_list_object</text>
+
+  <line x1="161" y1="128" x2="220" y2="158" stroke="#20039C" stroke-width="1.4" marker-end="url(#c-pri)"/>
+  <line x1="427" y1="128" x2="360" y2="158" stroke="#20039C" stroke-width="1.4" marker-end="url(#c-pri)"/>
+  <line x1="693" y1="128" x2="450" y2="158" stroke="#20039C" stroke-width="1.4" marker-end="url(#c-pri)"/>
+  <line x1="959" y1="128" x2="510" y2="158" stroke="#20039C" stroke-width="1.4" marker-end="url(#c-pri)"/>
+  <line x1="161" y1="128" x2="660" y2="158" stroke="#20039C" stroke-width="1.4" marker-end="url(#c-pri)"/>
+  <line x1="693" y1="128" x2="780" y2="158" stroke="#20039C" stroke-width="1.4" marker-end="url(#c-pri)"/>
+
+  <!-- Enlaces cruzados -->
+  <rect x="40" y="248" width="1040" height="72" rx="4" fill="#F8F8F4" stroke="#9C7803" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="56" y="268" fill="#1F1B33" font-size="11" font-weight="700">Enlaces cruzados reales</text>
+  <text x="56" y="285" fill="#32331B" font-size="9.8">INSERT ... SELECT: set_asset__fnc_build_select_rows llama a get_mtd__fnc_xsa · XSAGet intercepta SHOW/DESCRIBE via dbms_core__fnc_introspect_catalog</text>
+  <text x="56" y="300" fill="#32331B" font-size="9.8">CUD llama a ses_core__fnc_check_role_permission("WRITE"), dbms_core__*, tra_core__fnc_ensure_tx_snapshot y mod_xsa_dump (RangeSafety + filtros/totales)</text>
+  <text x="56" y="314" fill="#32331B" font-size="9.8">XSAGet empaqueta XSARecordset (xsaAsObject) o TXSARecordset (xsaAsStructure)</text>
+
+  <line x1="295" y1="220" x2="295" y2="248" stroke="#9C7803" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c-cross)"/>
+  <line x1="826" y1="220" x2="826" y2="248" stroke="#9C7803" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c-cross)"/>
+</svg>

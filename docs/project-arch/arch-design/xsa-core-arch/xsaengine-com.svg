@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#20039C"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F1B33"/>
+    </marker>
+    <marker id="arr-cross" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9C7803"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="680" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1088" height="648" rx="6" fill="#FFFFFF" stroke="#32331B" stroke-width="1.5"/>
+
+  <rect x="16" y="16" width="1088" height="48" rx="6" fill="#20039C"/>
+  <rect x="16" y="52" width="1088" height="12" fill="#20039C"/>
+  <text x="36" y="45" fill="#FFFFFF" font-size="17" font-weight="700">XSAEngine v1.0.0 — Arquitectura general y frontera Excel COM</text>
+  <text x="1084" y="44" text-anchor="end" fill="#FFFFFF" font-size="11">VBA 7.1 nativo · Sin COM externos</text>
+
+  <rect x="36" y="84" width="1048" height="72" rx="5" fill="#F6F6FA" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="52" y="106" fill="#20039C" font-size="12" font-weight="700">1. PROYECTO ANFITRIÓN (macros, formularios o módulos llamadores)</text>
+  <rect x="52" y="116" width="245" height="28" rx="4" fill="#FFFFFF" stroke="#32331B" stroke-width="1"/>
+  <text x="174" y="134" text-anchor="middle" fill="#1F1B33" font-size="11">CRUD: XSASet / XSAGet / XSAUpd / XSADel</text>
+  <rect x="311" y="116" width="235" height="28" rx="4" fill="#FFFFFF" stroke="#32331B" stroke-width="1"/>
+  <text x="428" y="134" text-anchor="middle" fill="#1F1B33" font-size="11">DBMS: XSADBCreate / Use / Drop · DDL</text>
+  <rect x="560" y="116" width="250" height="28" rx="4" fill="#FFFFFF" stroke="#32331B" stroke-width="1"/>
+  <text x="685" y="134" text-anchor="middle" fill="#1F1B33" font-size="11">Sesión y TX: XSASes* · XSATransaction</text>
+  <rect x="824" y="116" width="244" height="28" rx="4" fill="#FFFFFF" stroke="#32331B" stroke-width="1"/>
+  <text x="946" y="134" text-anchor="middle" fill="#1F1B33" font-size="11">Salida y SDK: Dump · XSATo*</text>
+
+  <line x1="560" y1="156" x2="560" y2="184" stroke="#20039C" stroke-width="2" marker-end="url(#arr-primary)"/>
+
+  <rect x="36" y="186" width="734" height="292" rx="5" fill="#FFFFFF" stroke="#20039C" stroke-width="1.8"/>
+  <rect x="36" y="186" width="734" height="28" rx="4" fill="#F2F1FA" stroke="#20039C" stroke-width="1"/>
+  <text x="52" y="205" fill="#20039C" font-size="12" font-weight="700">2. XSAEngine.cls — Procesamiento SQL y estado en RAM</text>
+
+  <rect x="52" y="228" width="220" height="66" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="52" y="228" width="5" height="66" fill="#20039C"/>
+  <text x="66" y="248" fill="#1F1B33" font-size="12" font-weight="700">Sesiones y RBAC</text>
+  <text x="66" y="266" fill="#32331B" font-size="10.5">TXsaSession · TTL · roles</text>
+  <text x="66" y="282" fill="#32331B" font-size="10.5">ses_core__* / ses_mtd__*</text>
+
+  <rect x="292" y="228" width="220" height="66" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="292" y="228" width="5" height="66" fill="#20039C"/>
+  <text x="306" y="248" fill="#1F1B33" font-size="12" font-weight="700">Lexer, validador y parser</text>
+  <text x="306" y="266" fill="#32331B" font-size="10.5">TXsaDirectives · TXsaCrudContext</text>
+  <text x="306" y="282" fill="#32331B" font-size="10.5">res_atom__* / res_asset__*</text>
+
+  <rect x="532" y="228" width="222" height="66" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="532" y="228" width="5" height="66" fill="#989C03"/>
+  <text x="546" y="248" fill="#1F1B33" font-size="12" font-weight="700">Motor CRUD por lotes</text>
+  <text x="546" y="266" fill="#32331B" font-size="10.5">set_* · get_* · upd_* · del_*</text>
+  <text x="546" y="282" fill="#32331B" font-size="10.5">BULK · Gandalf · introspección</text>
+
+  <rect x="52" y="312" width="220" height="66" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="52" y="312" width="5" height="66" fill="#20039C"/>
+  <text x="66" y="332" fill="#1F1B33" font-size="12" font-weight="700">DBMS multi-BD e IR</text>
+  <text x="66" y="350" fill="#32331B" font-size="10.5">TXsaActiveDB · PK / FK / DEFAULT</text>
+  <text x="66" y="366" fill="#32331B" font-size="10.5">dbms_core__* / dbms_mtd__*</text>
+
+  <rect x="292" y="312" width="220" height="66" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="292" y="312" width="5" height="66" fill="#9C7803"/>
+  <text x="306" y="332" fill="#1F1B33" font-size="12" font-weight="700">Transacciones CoW</text>
+  <text x="306" y="350" fill="#32331B" font-size="10.5">Manifiesto libre + auto DBMS</text>
+  <text x="306" y="366" fill="#32331B" font-size="10.5">Pending -&gt; Snapshotted · LIFO</text>
+
+  <rect x="532" y="312" width="222" height="66" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="532" y="312" width="5" height="66" fill="#32331B"/>
+  <text x="546" y="332" fill="#1F1B33" font-size="12" font-weight="700">Cripto SQL y utilidades</text>
+  <text x="546" y="350" fill="#32331B" font-size="10.5">ENCDEC · CHRTRAN · LIKE</text>
+  <text x="546" y="366" fill="#32331B" font-size="10.5">Dict nativo (2 Collection)</text>
+
+  <rect x="52" y="396" width="702" height="64" rx="4" fill="#F8F8F4" stroke="#32331B" stroke-width="1.1"/>
+  <text x="68" y="418" fill="#1F1B33" font-size="11.5" font-weight="700">Frontera COM-Edge y estado compartido</text>
+  <text x="68" y="436" fill="#32331B" font-size="10.5">Lectura por bloques (res_util__fnc_range_to_matrix_2d) · Escritura DML (res_core__fnc_execute_dml_pipeline)</text>
+  <text x="68" y="451" fill="#32331B" font-size="10.5">Telemetría por sentencia · Registro heredado reg_atom__* (coexiste con dbms_*)</text>
+  <rect x="790" y="186" width="294" height="292" rx="5" fill="#FFFFFF" stroke="#32331B" stroke-width="1.5"/>
+  <rect x="790" y="186" width="294" height="28" rx="4" fill="#F6F6F2" stroke="#32331B" stroke-width="1"/>
+  <text x="806" y="205" fill="#1F1B33" font-size="12" font-weight="700">3. Salida, contratos y resguardo</text>
+
+  <rect x="806" y="228" width="262" height="72" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="806" y="228" width="5" height="72" fill="#989C03"/>
+  <text x="820" y="248" fill="#1F1B33" font-size="12" font-weight="700">XSARecordset.cls</text>
+  <text x="820" y="266" fill="#32331B" font-size="10.5">Matriz 2D + cursor ADODB</text>
+  <text x="820" y="282" fill="#32331B" font-size="10.5">DumpToRange · GetFieldValue</text>
+
+  <rect x="806" y="312" width="262" height="58" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <rect x="806" y="312" width="5" height="58" fill="#32331B"/>
+  <text x="820" y="332" fill="#1F1B33" font-size="12" font-weight="700">mod_xsa_rst.bas</text>
+  <text x="820" y="350" fill="#32331B" font-size="10.5">Public Type TXSARecordset</text>
+
+  <rect x="806" y="382" width="262" height="78" rx="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.3"/>
+  <rect x="806" y="382" width="5" height="78" fill="#20039C"/>
+  <text x="820" y="402" fill="#1F1B33" font-size="12" font-weight="700">mod_xsa_dump.bas</text>
+  <text x="820" y="420" fill="#32331B" font-size="10.5">SkyGuard niveles 1, 2 y 3</text>
+  <text x="820" y="436" fill="#32331B" font-size="10.5">AutoFilter/Totals · XSADumpBatch</text>
+  <text x="820" y="450" fill="#32331B" font-size="10.5">Retro-enlace DataRange/ListObject</text>
+
+  <line x1="770" y1="262" x2="806" y2="262" stroke="#1F1B33" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+  <line x1="770" y1="341" x2="806" y2="341" stroke="#1F1B33" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+  <line x1="770" y1="422" x2="806" y2="422" stroke="#20039C" stroke-width="1.6" marker-end="url(#arr-primary)"/>
+  <line x1="937" y1="300" x2="937" y2="382" stroke="#9C7803" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-cross)"/>
+
+  <line x1="212" y1="478" x2="212" y2="508" stroke="#20039C" stroke-width="1.8" marker-start="url(#arr-primary)" marker-end="url(#arr-primary)"/>
+  <line x1="558" y1="478" x2="558" y2="508" stroke="#20039C" stroke-width="1.8" marker-start="url(#arr-primary)" marker-end="url(#arr-primary)"/>
+  <line x1="937" y1="478" x2="937" y2="508" stroke="#20039C" stroke-width="1.8" marker-end="url(#arr-primary)"/>
+
+  <rect x="36" y="508" width="1048" height="106" rx="5" fill="#F6F6FA" stroke="#1F1B33" stroke-width="1.5"/>
+  <text x="52" y="530" fill="#20039C" font-size="12" font-weight="700">4. EXCEL COM (Excel.Application · Workbooks · Worksheets · ListObjects · Range)</text>
+
+  <rect x="52" y="542" width="320" height="58" rx="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.2"/>
+  <text x="66" y="562" fill="#1F1B33" font-size="11.5" font-weight="700">ThisWorkbook — Catálogo DBMS</text>
+  <text x="66" y="579" fill="#32331B" font-size="10.5">sht_xsa_dbms (VeryHidden por defecto)</text>
+  <text x="66" y="593" fill="#32331B" font-size="10">dbs · reg · rel · ses · usr + hojas de BD</text>
+
+  <rect x="392" y="542" width="332" height="58" rx="4" fill="#FFFFFF" stroke="#32331B" stroke-width="1.2"/>
+  <text x="406" y="562" fill="#1F1B33" font-size="11.5" font-weight="700">Libros abiertos — Modo libre</text>
+  <text x="406" y="579" fill="#32331B" font-size="10.5">[Libro]Hoja!Tabla o ActiveWorkbook</text>
+  <text x="406" y="593" fill="#32331B" font-size="10">Aislado de Add-in salvo OWN_APP_TABLE</text>
+
+  <rect x="744" y="542" width="324" height="58" rx="4" fill="#FFFFFF" stroke="#989C03" stroke-width="1.3"/>
+  <text x="758" y="562" fill="#1F1B33" font-size="11.5" font-weight="700">Hojas destino de volcado</text>
+  <text x="758" y="579" fill="#32331B" font-size="10.5">Rango crudo (.Value2) o ListObject</text>
+  <text x="758" y="593" fill="#32331B" font-size="10">Esquive de tablas, formas y celdas</text>
+
+  <line x1="36" y1="636" x2="66" y2="636" stroke="#20039C" stroke-width="2" marker-end="url(#arr-primary)"/>
+  <text x="74" y="640" fill="#1F1B33" font-size="10.5">Flujo principal</text>
+  <line x1="176" y1="636" x2="206" y2="636" stroke="#1F1B33" stroke-width="1.6" marker-end="url(#arr-ink)"/>
+  <text x="214" y="640" fill="#1F1B33" font-size="10.5">Contrato / lectura</text>
+  <line x1="330" y1="636" x2="360" y2="636" stroke="#9C7803" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-cross)"/>
+  <text x="368" y="640" fill="#1F1B33" font-size="10.5">Delegación inversa (DumpToRange -&gt; XSADumpSingleRecordset)</text>
+  <rect x="706" y="630" width="12" height="12" fill="#989C03"/>
+  <text x="724" y="640" fill="#1F1B33" font-size="10.5">Salida / CRUD</text>
+  <text x="1084" y="640" text-anchor="end" fill="#32331B" font-size="10">Tintes suaves derivados de #1F1B33 / #32331B / #20039C</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" width="1120" height="350" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="fl-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#20039C"/>
+    </marker>
+    <marker id="fl-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9C7803"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1120" height="350" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1088" height="318" rx="4" fill="#FFFFFF" stroke="#32331B" stroke-width="1.4"/>
+  <path d="M 16 16 H 440 V 38 L 426 46 H 16 Z" fill="#F2F1FA" stroke="#20039C" stroke-width="1.2"/>
+  <text x="28" y="36" fill="#20039C" font-size="12" font-weight="700">act  XSAEngine — Flujo de lote SQL</text>
+
+  <!-- Fila superior -->
+  <circle cx="52" cy="112" r="9" fill="#1F1B33"/>
+  <rect x="86" y="84" width="166" height="56" rx="10" fill="#FFFFFF" stroke="#20039C" stroke-width="1.4"/>
+  <text x="169" y="108" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">1. Validar RBAC</text>
+  <text x="169" y="125" text-anchor="middle" fill="#32331B" font-size="9.6">READ o WRITE</text>
+
+  <rect x="280" y="84" width="194" height="56" rx="10" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="377" y="108" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">2. Limpiar y dividir</text>
+  <text x="377" y="125" text-anchor="middle" fill="#32331B" font-size="9.6">Comentarios · bloques ";"</text>
+
+  <rect x="502" y="84" width="212" height="56" rx="10" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="608" y="108" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">3. Alinear BULK (SET/UPD)</text>
+  <text x="608" y="125" text-anchor="middle" fill="#32331B" font-size="9.6">Matrices 1:1 o Gandalf</text>
+
+  <polygon points="792,76 846,112 792,148 738,112" fill="#F2F1FA" stroke="#20039C" stroke-width="1.4"/>
+  <text x="792" y="116" text-anchor="middle" fill="#1F1B33" font-size="10" font-weight="700">¿Válido?</text>
+
+  <rect x="894" y="84" width="186" height="56" rx="10" fill="#F8F8F4" stroke="#9C7803" stroke-width="1.4"/>
+  <text x="987" y="108" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">Abortar pre-bucle</text>
+  <text x="987" y="125" text-anchor="middle" fill="#32331B" font-size="9.6">Log índice -1 · False</text>
+
+  <line x1="61" y1="112" x2="86" y2="112" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="252" y1="112" x2="280" y2="112" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="474" y1="112" x2="502" y2="112" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="714" y1="112" x2="738" y2="112" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="846" y1="112" x2="894" y2="112" stroke="#9C7803" stroke-width="1.5" marker-end="url(#fl-warn)"/>
+  <text x="868" y="104" text-anchor="middle" fill="#1F1B33" font-size="9.5">No</text>
+
+  <!-- Bajada al bucle por sentencia -->
+  <path d="M 792 148 V 172 H 152 V 196" fill="none" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <text x="778" y="165" text-anchor="end" fill="#1F1B33" font-size="9.5">Sí</text>
+
+  <rect x="44" y="196" width="216" height="62" rx="10" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="152" y="220" text-anchor="middle" fill="#1F1B33" font-size="10.6" font-weight="700">4. Directivas y sintaxis</text>
+  <text x="152" y="237" text-anchor="middle" fill="#32331B" font-size="9.5">SHOW/DESCRIBE o parser SQL</text>
+
+  <rect x="288" y="196" width="224" height="62" rx="10" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="400" y="220" text-anchor="middle" fill="#1F1B33" font-size="10.6" font-weight="700">5. Procesar en RAM</text>
+  <text x="400" y="237" text-anchor="middle" fill="#32331B" font-size="9.5">Matriz · PK/FK · AI · fórmulas</text>
+
+  <rect x="540" y="196" width="234" height="62" rx="10" fill="#FFFFFF" stroke="#989C03" stroke-width="1.5"/>
+  <text x="657" y="220" text-anchor="middle" fill="#1F1B33" font-size="10.6" font-weight="700">6. Escribir o empaquetar</text>
+  <text x="657" y="237" text-anchor="middle" fill="#32331B" font-size="9.5">CoW + SkyGuard | Recordset</text>
+
+  <rect x="802" y="196" width="224" height="62" rx="10" fill="#F2F1FA" stroke="#20039C" stroke-width="1.4"/>
+  <text x="914" y="220" text-anchor="middle" fill="#20039C" font-size="10.6" font-weight="700">7. Consolidar lote</text>
+  <text x="914" y="237" text-anchor="middle" fill="#32331B" font-size="9.5">Telemetría · Success global</text>
+
+  <circle cx="1064" cy="227" r="11" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.6"/>
+  <circle cx="1064" cy="227" r="6" fill="#1F1B33"/>
+
+  <line x1="260" y1="227" x2="288" y2="227" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="512" y1="227" x2="540" y2="227" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="774" y1="227" x2="802" y2="227" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+  <line x1="1026" y1="227" x2="1053" y2="227" stroke="#20039C" stroke-width="1.5" marker-end="url(#fl-pri)"/>
+
+  <!-- Bucle siguiente sentencia -->
+  <path d="M 657 258 V 292 H 152 V 258" fill="none" stroke="#9C7803" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#fl-warn)"/>
+  <text x="404" y="308" text-anchor="middle" fill="#1F1B33" font-size="9.6">Siguiente sentencia del lote (si una falla, sigue registrando hasta consolidar)</text>
+</svg>

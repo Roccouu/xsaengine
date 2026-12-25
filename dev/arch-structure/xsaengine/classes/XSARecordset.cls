@@ -14,8 +14,11 @@ Option Explicit
 ' ==============================================================================
 
 ' ==============================================================================
-' CLASS: XSAEngine::XSARecordset (Class Excel SQL Artisanal Engine)
-' DESCRIPTION: Recordset for 1 to bulk requests
+' CLASS:        XSAEngine::XSARecordset (Class Excel SQL Artisanal Engine)
+' VERSION:      v2.0.0 Enterprise (Frost Atomic - DRY Modular Unit)
+' DESCRIPTION:  Autonomous SQL Resultset container with ADODB-style cursor
+'               navigation, strict metadata tracking, and stateless delegation
+'               to mod_xsa_res (Equipo Publicista API) for Excel output.
 ' ==============================================================================
 
 ' ======================= MODULE XSAENGINE CORE STRUCTURE ======================
@@ -56,15 +59,20 @@ Option Explicit
 '
 ' Roccou: Lets go for more!
 ' GitHub: https://github.com/roccouu/
-' 2026, POTOSÕ - BOLIVIA
+' 2026, POTOS√ç - BOLIVIA
 ' Acknowledgments to Dark World Systems & Alter Ego Projects
 ' =========================================================================
 
+Private Const cFN As String = "XSARst::"
+
+' Core Payload & Excel Binding References
 Private pVecArray As Variant
-Private pRngRange As Range
+Private pRngRange As Excel.Range
 Private pLobListObject As Excel.ListObject
 Private pStrTableNameLO As String
 Private pStrTableName As String
+
+' Dimensions & Query Telemetry
 Private pLngNumRows As Long
 Private pLngNumColumns As Long
 Private pLngNumRowsQuery As Long
@@ -75,552 +83,734 @@ Private pBooSuccess As Boolean
 Private pStrMsgError As String
 Private pStrErrorSource As String
 Private pStrQuery As String
+Private pStrQueryType As String
 
-' Variables de control de navegaciÛn interna estilo cursor
+' Internal ADODB-Style Cursor State (1-based data record index; 0 = BOF)
 Private pLngCurrentRow As Long
-
-'* F1
-Private Const cFN As String = "XSARst::"
-Private sFn As String
-Private pStrQueryType As String ' "SELECT", "COUNT", "SUM", "AVG", "MAX", "MIN", "VERSION"
+Private pBooThisWorkBook As Boolean
 
 ' ==============================================================================
-' CONSTRUCTOR/DESTRUCTOR
+' B. CONSTRUCTOR / DESTRUCTOR ZONE
 ' ==============================================================================
 
+' ------------------------------------------------------------------------------
+' PROCEDURE INFORMATION ZONE
+' Comments:     Initializes internal recordset state, metadata counters, object
+'               references, and cursor position upon class instantiation.
+' Arguments:    None
+' Returns:      None (Subroutine)
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 19/11/26      Roccou              Created initial constructor
+' 26/11/26      Roccou & Gemini     Refactored v2.0: strict VBA typing & full state reset
+' ------------------------------------------------------------------------------
 Private Sub Class_Initialize()
-    Let pBooSuccess = False
-    Let pStrMsgError = "No inicializado."
-    Let pLngMaxId = -1
-    Let pLngNextId = 0
-    Let pLngCurrentRow = 0
-    Let pVecArray = Array()
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "Class_Initialize"
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let pBooSuccess = False
+     Let pStrMsgError = "No inicializado."
+     Let pStrErrorSource = VBA.vbNullString
+     Let pStrQuery = VBA.vbNullString
+     Let pStrQueryType = VBA.vbNullString
+     Let pStrTableNameLO = VBA.vbNullString
+     Let pStrTableName = VBA.vbNullString
+     Let pLngNumRows = 0&
+     Let pLngNumColumns = 0&
+     Let pLngNumRowsQuery = 0&
+     Let pLngNumColsQuery = 0&
+     Let pLngMaxId = -1&
+     Let pLngNextId = 0&
+     Let pLngCurrentRow = 0&
+     Let pVecArray = Empty
+     Set pRngRange = Nothing
+     Set pLobListObject = Nothing
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+
 End Sub
 
 ' ==============================================================================
-' PROPIEDADES PRINCIPALES (GET / LET / SET)
+' C. MAIN PROPERTIES ZONE (GET / LET / SET)
 ' ==============================================================================
 
-Public Property Let VecArray(ByRef rhs As Variant)
-    Let pVecArray = rhs
-    Let pLngCurrentRow = IIf(IsArray(rhs) And Not IsEmpty(rhs), 1, 0)
+Friend Property Let AllowThisWorkBook(ByVal rhs As Boolean): Let pBooThisWorkBook = rhs: End Property
+
+' ------------------------------------------------------------------------------
+' PROPERTY INFORMATION ZONE
+' Comments:     Assigns the 2D Variant result matrix (Row 1 = Headers) and
+'               positions the internal cursor on record 1 if data rows exist.
+' Arguments:    rhs - 2D Variant array containing query headers and rows
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Refactored v2.0: synchronized cursor with HasRows()
+' ------------------------------------------------------------------------------
+Public Property Let DataMatrix(ByRef rhs As Variant)
+     Let pVecArray = rhs
+     If Me.HasRows() Then
+          Let pLngCurrentRow = 1&
+     Else
+          Let pLngCurrentRow = 0&
+     End If
 End Property
 
-Public Property Get VecArray() As Variant
-    If IsObject(pVecArray) Then Set VecArray = pVecArray Else VecArray = pVecArray
+Public Property Get DataMatrix() As Variant
+     If VBA.IsObject(pVecArray) Then
+          Set DataMatrix = pVecArray
+     Else
+          Let DataMatrix = pVecArray
+     End If
 End Property
 
-Public Property Set rngRange(ByRef rhs As Range): Set pRngRange = rhs: End Property
-Public Property Get rngRange() As Range: Set rngRange = pRngRange: End Property
+Public Property Set DataRange(ByRef rhs As Excel.Range): Set pRngRange = rhs: End Property
+Public Property Get DataRange() As Excel.Range: Set DataRange = pRngRange: End Property
 
-Public Property Set LobListObject(ByRef rhs As Excel.ListObject): Set pLobListObject = rhs: End Property
-Public Property Get LobListObject() As Excel.ListObject: Set LobListObject = pLobListObject: End Property
+Public Property Set GetListObject(ByRef rhs As Excel.ListObject): Set pLobListObject = rhs: End Property
+Public Property Get GetListObject() As Excel.ListObject: Set GetListObject = pLobListObject: End Property
 
-Public Property Let strTableNameLO(ByVal rhs As String): Let pStrTableNameLO = rhs: End Property
-Public Property Get strTableNameLO() As String: strTableNameLO = pStrTableNameLO: End Property
+Public Property Let TableNameListObject(ByVal rhs As String): Let pStrTableNameLO = rhs: End Property
+Public Property Get TableNameListObject() As String: Let TableNameListObject = pStrTableNameLO: End Property
 
-Public Property Let strTableName(ByVal rhs As String): Let pStrTableName = rhs: End Property
-Public Property Get strTableName() As String: strTableName = pStrTableName: End Property
+Public Property Let TableName(ByVal rhs As String): Let pStrTableName = rhs: End Property
+Public Property Get TableName() As String: Let TableName = pStrTableName: End Property
 
 Public Property Let LngNumRows(ByVal rhs As Long): Let pLngNumRows = rhs: End Property
-Public Property Get LngNumRows() As Long: LngNumRows = pLngNumRows: End Property
+Public Property Get LngNumRows() As Long: Let LngNumRows = pLngNumRows: End Property
 
-Public Property Let LngNumColumns(ByVal rhs As Long): Let pLngNumColumns = rhs: End Property
-Public Property Get LngNumColumns() As Long: LngNumColumns = pLngNumColumns: End Property
+Public Property Let LngNumCols(ByVal rhs As Long): Let pLngNumColumns = rhs: End Property
+Public Property Get LngNumCols() As Long: Let LngNumCols = pLngNumColumns: End Property
 
 Public Property Let LngNumRowsQuery(ByVal rhs As Long): Let pLngNumRowsQuery = rhs: End Property
-Public Property Get LngNumRowsQuery() As Long: LngNumRowsQuery = pLngNumRowsQuery: End Property
+Public Property Get LngNumRowsQuery() As Long: Let LngNumRowsQuery = pLngNumRowsQuery: End Property
 
 Public Property Let LngNumColsQuery(ByVal rhs As Long): Let pLngNumColsQuery = rhs: End Property
-Public Property Get LngNumColsQuery() As Long: LngNumColsQuery = pLngNumColsQuery: End Property
+Public Property Get LngNumColsQuery() As Long: Let LngNumColsQuery = pLngNumColsQuery: End Property
 
-Public Property Let LngMaxId(ByVal rhs As Long): Let pLngMaxId = rhs: End Property
-Public Property Get LngMaxId() As Long: LngMaxId = pLngMaxId: End Property
+Public Property Let lngMaxId(ByVal rhs As Long): Let pLngMaxId = rhs: End Property
+Public Property Get lngMaxId() As Long: Let lngMaxId = pLngMaxId: End Property
 
 Public Property Let LngNextId(ByVal rhs As Long): Let pLngNextId = rhs: End Property
-Public Property Get LngNextId() As Long: LngNextId = pLngNextId: End Property
+Public Property Get LngNextId() As Long: Let LngNextId = pLngNextId: End Property
 
-Public Property Let BooSuccess(ByVal rhs As Boolean): Let pBooSuccess = rhs: End Property
-Public Property Get BooSuccess() As Boolean: BooSuccess = pBooSuccess: End Property
+Public Property Let Success(ByVal rhs As Boolean): Let pBooSuccess = rhs: End Property
+Public Property Get Success() As Boolean: Let Success = pBooSuccess: End Property
 
-Public Property Let StrMsgError(ByVal rhs As String): Let pStrMsgError = rhs: End Property
-Public Property Get StrMsgError() As String: StrMsgError = pStrMsgError: End Property
+Public Property Let ErrorMessage(ByVal rhs As String): Let pStrMsgError = rhs: End Property
+Public Property Get ErrorMessage() As String: Let ErrorMessage = pStrMsgError: End Property
 
-Public Property Let StrQuery(ByVal rhs As String): Let pStrQuery = rhs: End Property
-Public Property Get StrQuery() As String: StrQuery = pStrQuery: End Property
+Public Property Let QueryString(ByVal rhs As String): Let pStrQuery = rhs: End Property
+Public Property Get QueryString() As String: Let QueryString = pStrQuery: End Property
 
-' Propiedades de Estado Computado (Read-Only)
-Public Property Get BooIsEmpty() As Boolean
-    If VBA.IsEmpty(pVecArray) Then
-        Let BooIsEmpty = True
-    Else
-        On Error Resume Next
-        Let BooIsEmpty = (UBound(pVecArray) < 0)
-        On Error GoTo 0
-    End If
+Public Property Let QueryType(ByVal rhs As String): Let pStrQueryType = rhs: End Property
+Public Property Get QueryType() As String: Let QueryType = pStrQueryType: End Property
+
+' ==============================================================================
+' D. COMPUTED STATE & CURSOR PROPERTIES (READ-ONLY)
+' ==============================================================================
+
+' ------------------------------------------------------------------------------
+' PROPERTY INFORMATION ZONE
+' Comments:     Determines whether the recordset payload is uninitialized or
+'               contains zero data records (header-only 1-row matrix).
+' Returns:      Boolean - True if zero data rows exist
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Refactored v2.0: deterministic header-row check
+' ------------------------------------------------------------------------------
+Public Property Get IsEmptyMatrix() As Boolean
+     Dim lngRows As Long
+     If Not VBA.IsArray(pVecArray) Then
+          Let IsEmptyMatrix = True
+     Else
+          Let lngRows = UBound(pVecArray, 1) - LBound(pVecArray, 1) + 1&
+          Let IsEmptyMatrix = (lngRows <= 1&) Or (pLngNumRowsQuery <= 0&)
+     End If
 End Property
 
+' ------------------------------------------------------------------------------
+' PROPERTY INFORMATION ZONE
+' Comments:     Returns the exact count of data rows in the result matrix,
+'               excluding the header row (Row 1).
+' Returns:      Long - Number of available data records
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Refactored v2.0: zero On Error Resume Next
+' ------------------------------------------------------------------------------
 Public Property Get LngRecordCount() As Long
-    If Me.BooIsEmpty Then
-        Let LngRecordCount = 0
-    Else
-        On Error Resume Next
-        Let LngRecordCount = (UBound(pVecArray, 1) - LBound(pVecArray, 1)) + 1
-        On Error GoTo 0
-    End If
+     Dim lngRows As Long
+     If Me.IsEmptyMatrix Then
+          Let LngRecordCount = 0&
+     Else
+          Let lngRows = UBound(pVecArray, 1) - LBound(pVecArray, 1) + 1&
+          Let LngRecordCount = IIf(lngRows > 1&, lngRows - 1&, 0&)
+     End If
 End Property
 
-'* F1
-Public Property Let StrQueryType(ByVal rhs As String)
-     Let pStrQueryType = rhs
+Public Property Get CurrentRow() As Long
+     Let CurrentRow = pLngCurrentRow
 End Property
 
-Public Property Get StrQueryType() As String
-     Let StrQueryType = pStrQueryType
+Public Property Get BOF() As Boolean
+     Let BOF = (Me.IsEmptyMatrix Or (pLngCurrentRow < 1&))
 End Property
 
-' ==============================================================================
-' M…TODOS ROBUSTOS DEL OBJETO RECORDSET
-' ==============================================================================
+Public Property Get EOF() As Boolean
+     Let EOF = (Me.IsEmptyMatrix Or (pLngCurrentRow > Me.LngRecordCount))
+End Property
 
-' --------------------------------------------------------------------------
-' FUNCTION INFORMATION ZONE ------------------------------------------------
-' Comments:     Checks if recordset contains data and is successful
-' Returns:      Boolean: True if records exist
-' --------------------------------------------------------------------------
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Verifies whether query execution succeeded and at least one
+'               data record is available for traversal or dumping.
+' Arguments:    None
+' Returns:      Boolean - True if valid records exist
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Refactored v2.0: aligned with LngRecordCount
+' ------------------------------------------------------------------------------
 Public Function HasRows() As Boolean
-    Let HasRows = (pBooSuccess And Not Me.BooIsEmpty() And pLngNumRowsQuery > 0)
+     Let HasRows = (pBooSuccess And (Not Me.IsEmptyMatrix) And (Me.LngRecordCount > 0&))
 End Function
 
 ' ==============================================================================
-' RECORDSET PRIVATE METHODS
+' E. ADODB-STYLE CURSOR NAVIGATION METHODS (FROST ATOMIC - ZERO EXIT*)
 ' ==============================================================================
 
-' ------------------------------------------------------------
-' ERRORS MANAGEMENT
-' ------------------------------------------------------------
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Positions the internal cursor on the first data record (index 1).
+' Arguments:    None
+' Returns:      Boolean - True if recordset has rows and cursor moved to record 1
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created ADODB-style cursor navigation (v2.0)
+' ------------------------------------------------------------------------------
+Public Function MoveFirst() As Boolean
 
-Private Sub xsa_error_raise(ByVal StrErrorSource As String, ByVal StrDescription As String)
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "MoveFirst"
+     Dim booIsValid As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let booIsValid = (Not Me.IsEmptyMatrix)
+
+     If booIsValid Then
+          Let pLngCurrentRow = 1&
+     Else
+          Let pLngCurrentRow = 0&
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let booIsValid = False
+     Let MoveFirst = booIsValid
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Positions the internal cursor on the last data record.
+' Arguments:    None
+' Returns:      Boolean - True if recordset has rows and cursor moved to last row
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created ADODB-style cursor navigation (v2.0)
+' ------------------------------------------------------------------------------
+Public Function MoveLast() As Boolean
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "MoveLast"
+     Dim booIsValid As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let booIsValid = (Not Me.IsEmptyMatrix)
+
+     If booIsValid Then
+          Let pLngCurrentRow = Me.LngRecordCount
+     Else
+          Let pLngCurrentRow = 0&
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let booIsValid = False
+     Let MoveLast = booIsValid
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Advances the internal cursor one record forward; sets EOF state
+'               when advancing past the final record.
+' Arguments:    None
+' Returns:      Boolean - True if cursor rests on a valid record after moving
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created ADODB-style cursor navigation (v2.0)
+' ------------------------------------------------------------------------------
+Public Function MoveNext() As Boolean
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "MoveNext"
+     Dim booIsValid As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let booIsValid = (Not Me.IsEmptyMatrix)
+
+     If booIsValid Then
+          If pLngCurrentRow <= Me.LngRecordCount Then
+               Let pLngCurrentRow = pLngCurrentRow + 1&
+          End If
+          Let booIsValid = (pLngCurrentRow <= Me.LngRecordCount)
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let booIsValid = False
+     Let MoveNext = booIsValid
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Moves the internal cursor one record backward; sets BOF state
+'               when moving prior to record 1.
+' Arguments:    None
+' Returns:      Boolean - True if cursor rests on a valid record after moving
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created ADODB-style cursor navigation (v2.0)
+' ------------------------------------------------------------------------------
+Public Function MovePrevious() As Boolean
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "MovePrevious"
+     Dim booIsValid As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let booIsValid = (Not Me.IsEmptyMatrix)
+
+     If booIsValid Then
+          If pLngCurrentRow >= 1& Then
+               Let pLngCurrentRow = pLngCurrentRow - 1&
+          End If
+          Let booIsValid = (pLngCurrentRow >= 1&)
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let booIsValid = False
+     Let MovePrevious = booIsValid
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Moves the internal cursor directly to a specific 1-based data
+'               record index.
+' Arguments:    LngRecordIndex - Target 1-based record index (1..LngRecordCount)
+' Returns:      Boolean        - True if target record index is valid
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created ADODB-style random-access cursor (v2.0)
+' ------------------------------------------------------------------------------
+Public Function MoveTo(ByVal LngRecordIndex As Long) As Boolean
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "MoveTo"
+     Dim booIsValid As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let booIsValid = (Not Me.IsEmptyMatrix) And (LngRecordIndex >= 1&) And (LngRecordIndex <= Me.LngRecordCount)
+
+     If booIsValid Then
+          Let pLngCurrentRow = LngRecordIndex
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let booIsValid = False
+     Let MoveTo = booIsValid
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ==============================================================================
+' F. DATA ACCESS & DML PROJECTION METHODS (FROST ATOMIC - ZERO EXIT*)
+' ==============================================================================
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Retrieves raw value from physical 1-based matrix coordinates
+'               (Row 1 = Headers, Rows 2..N = Data Records).
+' Arguments:    LngRow - Physical 1-based matrix row index
+'               LngCol - Physical 1-based matrix column index
+' Returns:      Variant - Cell value or Empty if out of bounds
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Refactored v2.0: eliminated Exit Function
+' ------------------------------------------------------------------------------
+Public Function GetValue(ByVal lngRow As Long, ByVal LngCol As Long) As Variant
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "GetValue"
+     Dim varOut As Variant
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let varOut = Empty
+
+     If VBA.IsArray(pVecArray) Then
+          If (lngRow >= LBound(pVecArray, 1)) And (lngRow <= UBound(pVecArray, 1)) And _
+             (LngCol >= LBound(pVecArray, 2)) And (LngCol <= UBound(pVecArray, 2)) Then
+               Let varOut = pVecArray(lngRow, LngCol)
+          End If
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     Let GetValue = varOut
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Retrieves column header name by 1-based column index.
+' Arguments:    LngCol - 1-based column index
+' Returns:      String - Column header text or vbNullString if invalid
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created typed header accessor (v2.0)
+' ------------------------------------------------------------------------------
+Public Function GetHeader(ByVal LngCol As Long) As String
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "GetHeader"
+     Dim strOut As String
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let strOut = VBA.vbNullString
+
+     If VBA.IsArray(pVecArray) Then
+          If (LngCol >= LBound(pVecArray, 2)) And (LngCol <= UBound(pVecArray, 2)) Then
+               Let strOut = VBA.CStr(pVecArray(LBound(pVecArray, 1), LngCol))
+          End If
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     Let GetHeader = strOut
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Retrieves field value at the current cursor row by column name
+'               (case-insensitive lookup).
+' Arguments:    StrColumnName - Target column header name
+' Returns:      Variant       - Field value at current record or Empty
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created cursor-aware field accessor (v2.0)
+' ------------------------------------------------------------------------------
+Public Function GetFieldValue(ByVal StrColumnName As String) As Variant
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "GetFieldValue"
+     Dim varOut As Variant
+     Dim strTargetCol As String
+     Dim lngRowLb As Long
+     Dim lngColLb As Long
+     Dim lngColUb As Long
+     Dim lngC As Long
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let varOut = Empty
+     Let strTargetCol = VBA.Trim$(StrColumnName)
+
+     If (Not Me.BOF) And (Not Me.EOF) And (VBA.Len(strTargetCol) > 0&) Then
+          Let lngRowLb = LBound(pVecArray, 1)
+          Let lngColLb = LBound(pVecArray, 2)
+          Let lngColUb = UBound(pVecArray, 2)
+
+          For lngC = lngColLb To lngColUb
+               If VBA.StrComp(VBA.CStr(pVecArray(lngRowLb, lngC)), strTargetCol, VBA.vbTextCompare) = 0& Then
+                    Let varOut = pVecArray(lngRowLb + pLngCurrentRow, lngC)
+               End If
+          Next lngC
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     Let GetFieldValue = varOut
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Extracts a 2D data-only Variant array (stripping Row 1 headers)
+'               ready for batch DML INSERT or UPDATE operations.
+' Arguments:    None
+' Returns:      Variant - 1-based 2D Variant array of data rows, or Empty if empty
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Created DML headerless matrix projector (v2.0)
+' ------------------------------------------------------------------------------
+Public Function GetDataMatrixWithoutHeaders() As Variant
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "GetDataMatrixWithoutHeaders"
+     Dim VecData() As Variant
+     Dim lngRecCount As Long
+     Dim lngColCount As Long
+     Dim lngRowLb As Long
+     Dim lngColLb As Long
+     Dim lngR As Long
+     Dim lngC As Long
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let GetDataMatrixWithoutHeaders = Empty
+     Let lngRecCount = Me.LngRecordCount
+
+     If lngRecCount > 0& Then
+          Let lngRowLb = LBound(pVecArray, 1)
+          Let lngColLb = LBound(pVecArray, 2)
+          Let lngColCount = UBound(pVecArray, 2) - lngColLb + 1&
+
+          ReDim VecData(1& To lngRecCount, 1& To lngColCount)
+          For lngR = 1& To lngRecCount
+               For lngC = 1& To lngColCount
+                    Let VecData(lngR, lngC) = pVecArray(lngRowLb + lngR, lngColLb + lngC - 1&)
+               Next lngC
+          Next lngR
+          Let GetDataMatrixWithoutHeaders = VecData
+     End If
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     Erase VecData
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ==============================================================================
+' G. EXCEL OUTPUT INTERFACE (100% DRY DELEGATION TO EQUIPO PUBLICISTA API)
+' ==============================================================================
+'
+'' ------------------------------------------------------------------------------
+'' FUNCTION INFORMATION ZONE
+'' Comments:     Dumps the current XSARecordset matrix into a target worksheet
+''               by delegating statelessly to the Equipo Publicista public API
+''               (XSADumpSingleRecordset in mod_xsa_rst.bas) with zero circular
+''               references, full ListObject styling, collision dodging, and
+''               automatic reverse back-binding onto rngRange and LobListObject.
+'' Arguments:    RngStartCell      - Initial anchor Excel.Range cell on target sheet
+''               LngSpacing        - Optional empty rows/columns gap
+''               EnXSADumpMode     - Optional raw range or native ListObject mode
+''               NewListObjectName - Optional custom table name ("", "-", or name)
+''               EnXSATableStyle   - Optional predefined Excel table style
+''               EnXSAHeaders      - Optional header inclusion flag for raw range mode
+''               EnXSACollision    - Optional auto-shift collision avoidance behavior
+''               EnXSAOverwrite    - Optional silent or interactive overwrite policy
+'' Returns:      Boolean           - True if dump execution succeeds
+'' ------------------------------------------------------------------------------
+'' Date          Developer           Action
+'' ------------------------------------------------------------------------------
+'' 27/11/26      Roccou & Gemini     Refactored v2.3: wired to XSADumpSingleRecordset API
+'' ------------------------------------------------------------------------------
+Public Function DumpToRange( _
+     ByRef RngStartCell As Excel.Range, _
+     Optional ByVal LngSpacing As Long = 1&, _
+     Optional ByVal EnXSADumpMode As En_XSA_DUMP_MODE = xsaAsRawRange, _
+     Optional ByVal NewListObjectName As String = VBA.vbNullString, _
+     Optional ByVal EnXSATableStyle As En_XSA_DUMP_TABLESTYLE = xsaTblStyleDefault, _
+     Optional ByVal EnXSAHeaders As En_XSA_DUMP_HEADERS = xsaIncludeHeaders, _
+     Optional ByVal EnXSACollision As En_XSA_DUMP_COLLISION = xsaAutoShiftCollision, _
+     Optional ByVal EnXSAOverwrite As En_XSA_DUMP_OVERWRITE = xsaSilentOverwrite) As Boolean
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "DumpToRange"
+     Dim BooResult As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let BooResult = False
+     Let pStrMsgError = VBA.vbNullString
+
+     ' 1. DELEGATE TO EQUIPO PUBLICISTA SINGLE-RECORDSET API
+     Let BooResult = XSADumpSingleRecordset( _
+          Me, _
+          RngStartCell, _
+          LngSpacing, _
+          EnXSADumpMode, _
+          NewListObjectName, _
+          EnXSATableStyle, _
+          EnXSAHeaders, _
+          EnXSACollision, _
+          EnXSAOverwrite, _
+          pStrMsgError, _
+          pBooThisWorkBook)
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let BooResult = False
+     Let DumpToRange = BooResult
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ==============================================================================
+' H. RESET & PRIVATE ERROR MANAGEMENT ZONE
+' ==============================================================================
+
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Resets all internal payload arrays, object references, metadata
+'               counters, and cursor pointers back to uninitialized defaults.
+' Arguments:    None
+' Returns:      Boolean - True upon clean reset completion
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 26/11/26      Roccou & Gemini     Refactored v2.0: flat cascade, zero Exit Function
+' ------------------------------------------------------------------------------
+Public Function ClearRecordset() As Boolean
+
+     ' VARIABLES DECLARATION ZONE -------------------------------
+     Const sFn As String = "ClearRecordset"
+     Dim booCleared As Boolean
+
+     ' PROGRAM BODY ZONE ----------------------------------------
+     On Error GoTo EH
+
+     ' VARIABLES ASIGNATION ZONE --------------------------------
+     Let booCleared = False
+
+     Let pVecArray = Empty
+     Set pRngRange = Nothing
+     Set pLobListObject = Nothing
+     Let pStrTableNameLO = VBA.vbNullString
+     Let pStrTableName = VBA.vbNullString
+     Let pLngNumRows = 0&
+     Let pLngNumColumns = 0&
+     Let pLngNumRowsQuery = 0&
+     Let pLngNumColsQuery = 0&
+     Let pLngMaxId = -1&
+     Let pLngNextId = 0&
+     Let pBooSuccess = False
+     Let pStrMsgError = "Cleaned Recordset."
+     Let pStrErrorSource = VBA.vbNullString
+     Let pStrQuery = VBA.vbNullString
+     Let pStrQueryType = VBA.vbNullString
+     Let pLngCurrentRow = 0&
+     Let booCleared = True
+
+EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+     If VBA.Err.Number <> 0& Then Let booCleared = False
+     Let ClearRecordset = booCleared
+     Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
+
+End Function
+
+' ==============================================================================
+' E. ERRORS MANNAGEMENT
+' ==============================================================================
+
+' ==============================================================================
+' AREA: ERROR MANNAGEMENT (Class Excel SQL Artisanal Engine)
+' DESCRIPTION: Motor artesanal en memoria RAM para consultas SQL SELECT,
+'              Bulk, y gestiÔøΩn optimizada sobre ListObjects de Excel.
+' ==============================================================================
+
+'-------------------------------------------------------------------------------
+' XSA CORE ERRORS HANDLER
+'-------------------------------------------------------------------------------
+
+'----------------------------------------------------------
+' FUNCTION/PROCEDURE INFORMATION ZONE
+' Comments:         Global silent error interceptor for XSA System
+' Arguments:        StrErrorSource: Procedure or function name where error occurred
+'                   StrDescription: Native VBA.Err.Description string
+' Returns:          None (Sub)
+'----------------------------------------------------------
+' Date         Developer      Action
+'----------------------------------------------------------
+' 19/11/26     Roccou         Created
+'----------------------------------------------------------
+Private Sub xsa_core__prc_error_raise(ByVal StrErrorSource As String, ByVal StrDescription As String)
      If Not VBA.Err.Number = 0 Then
-          Let pStrErrorSource = pStrErrorSource & VBA.vbNewLine & StrErrorSource
+          Let pStrErrorSource = pStrErrorSource & IIf(VBA.Len(pStrErrorSource) <= 0, VBA.vbNullString, VBA.vbNewLine & "-> ") & StrErrorSource
           Call VBA.Err.Raise(VBA.Err.Number, pStrErrorSource, StrDescription)
      End If
 End Sub
 
-Private Sub xsa_error_show(ByVal StrErrorDescription, ByVal VbaIcon As VbMsgBoxStyle)
-     If Not VBA.Err.Number = 0 Then
-          Let pStrErrorSource = "Source:" & VBA.vbNewLine & cFN & pStrErrorSource & VBA.vbNewLine & VBA.vbNewLine & "Description: " & StrErrorDescription
-          Call VBA.MsgBox(pStrErrorSource, vbOKOnly + VbaIcon, "XSAEngine")
+'----------------------------------------------------------
+' FUNCTION/PROCEDURE INFORMATION ZONE
+' Comments:         Global error publisher. Shows alerts windows if system's not in silent mode
+' Arguments:        StrErrorDescription: Public Interface Procedure or function name where error occurred
+'                   VbaIcon: Native VBA.Err.vbIcon alert window to show
+' Returns:          None (Sub)
+'----------------------------------------------------------
+' Date         Developer      Action
+'----------------------------------------------------------
+' 19/11/26     Roccou         Created
+'----------------------------------------------------------
+Private Sub xsa_core__prc_error_show(ByVal StrErrorDescription As String, ByVal VbaIcon As VbMsgBoxStyle)
+     If VBA.Err.Number <> 0& Then
+          Let pStrErrorSource = "Source:" & VBA.vbNewLine & cFN & VBA.vbNewLine & "-> " & pStrErrorSource & VBA.vbNewLine & VBA.vbNewLine & "Interface: " & StrErrorDescription
+          If pBooSilenceMode Then
+               Call VBA.Err.Clear
+          Else
+               Call VBA.MsgBox(pStrErrorSource, vbOKOnly + VbaIcon, p_STR_ENGINE_NAME)
+          End If
           Let pStrErrorSource = VBA.vbNullString
      End If
 End Sub
 
-' ------------------------------------------------------------
-' 1. STRATEGY PHASE 1: FOOTPRINT & GEOMETRY CALCULATOR
-' ------------------------------------------------------------
 
-' ------------------------------------------------------------
-' FUNCTION INFORMATION ZONE
-' Comments:     Calculates the exact bounding target range footprint for a batch
-'               of recordsets based on stacking orientation and spacing.
-' Arguments:    ColRecordsets: Collection of clsXlRecordset objects.
-'               RngStartCell: Initial starting cell.
-'               BooVerticalStack: True for vertical, False for horizontal.
-'               LngSpacing: Empty rows/columns spacing between matrices.
-'               RngTargetBlock: Output bounding Range object by reference.
-'               StrErrorMsg: Output error message string by reference.
-' Returns:      Boolean: True if geometry calculation succeeds.
-' ------------------------------------------------------------
-Public Function fnc_util_calculate_batch_footprint( _
-     ByRef RngStartCell As Range, _
-     ByVal LngSpacing As Long, _
-     ByRef rngTargetBlock As Excel.Range, _
-     ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------
-     Dim wsTarget As Excel.Worksheet
-     Dim vecMatrix As Variant
-     Dim booIsValid As Boolean, booPass As Boolean
-     Dim lngMaxRows As Long
-     Dim lngMaxCols As Long
-     Dim lngMatRows As Long
-     Dim lngMatCols As Long
-     Dim lngTotalRows As Long
-     Dim lngTotalCols As Long
-     Dim lngCursorRow As Long
-     Dim lngCursorCol As Long
-     
-     ' PROGRAM BODY ZONE -------------------------------------
-     On Error GoTo EH
-     
-     ' VARIABLES ASIGNATION ZONE --------------------------------
-     Let fnc_util_calculate_batch_footprint = False
-     Let StrErrorMsg = "Success!"
-     Let sFn = "fnc_util_calculate_batch_footprint"
-     Let booIsValid = True
-     Let vecMatrix = pVecArray
-     
-     If Not VBA.IsArray(vecMatrix) Or RngStartCell Is Nothing Then
-          Let booIsValid = False
-          Let StrErrorMsg = sFn & "-Error: Invalid collection or start cell reference or Matrix data doesn't exists."
-     End If
-     
-     If booIsValid And VBA.IsEmpty(vecMatrix) Then
-          Let booIsValid = False
-          Let StrErrorMsg = sFn & "-Error: Matrix data is empty."
-     End If
-     
-     If booIsValid Then
-          Set wsTarget = RngStartCell.Worksheet
-          Let lngMaxRows = wsTarget.Rows.Count
-          Let lngMaxCols = wsTarget.Columns.Count
-          Let lngCursorRow = RngStartCell.Row
-          Let lngCursorCol = RngStartCell.Column
-          
-          Let lngTotalRows = 0
-          Let lngTotalCols = 0
-          
-          Let lngMatRows = UBound(vecMatrix, 1) - LBound(vecMatrix, 1) + 1
-          Let lngMatCols = UBound(vecMatrix, 2) - LBound(vecMatrix, 2) + 1
-               
-          Let booPass = (lngMatRows > 0 And lngMatCols > 0)
-          If booPass Then
-               Let lngTotalRows = lngTotalRows + lngMatRows
-               If lngMatCols > lngTotalCols Then Let lngTotalCols = lngMatCols
-               Let lngTotalCols = lngTotalCols + lngMatCols
-               If lngMatRows > lngTotalRows Then Let lngTotalRows = lngMatRows
-          
-               Let lngTotalRows = lngTotalRows + LngSpacing
-               Let lngTotalCols = lngTotalCols + LngSpacing
-          
-               If (lngCursorRow + lngTotalRows - 1) > lngMaxRows Or (lngCursorCol + lngTotalCols - 1) > lngMaxCols Then
-                    Let booIsValid = False
-                    Let StrErrorMsg = sFn & "-Error: Batch footprint exceeds worksheet physical boundaries."
-               Else
-                    Set rngTargetBlock = wsTarget.Cells(lngCursorRow, lngCursorCol).Resize(lngTotalRows, lngTotalCols)
-               End If
-          End If
-     End If
-     
-     Let fnc_util_calculate_batch_footprint = booIsValid
-
-EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
-     If Not wsTarget Is Nothing Then Set wsTarget = Nothing
-     Let vecMatrix = Empty
-     
-     Call xsa_error_raise(sFn, VBA.Err.Description)
-     
-End Function
-
-' ------------------------------------------------------------
-' 2. STRATEGY PHASE 2: COMPREHENSIVE SAFETY & ENVIRONMENT AUDITOR
-' ------------------------------------------------------------
-
-' ------------------------------------------------------------
-' FUNCTION INFORMATION ZONE ----------------------------------
-' Comments:     Audits environment locks (workbook, sheet, cell locks), merged cells,
-'               data collisions, and matrix content limits on a defined target range.
-' Arguments:    RngTargetBlock: Target Range block to audit.
-'               ColRecordsets: Collection of recordsets to check text string limits.
-'               StrErrorMsg: Output error message string by reference.
-' Returns:      Boolean: True if environment and target range are fully safe.
-' ------------------------------------------------------------
-Public Function fnc_util_validate_range_safety( _
-     ByRef rngTargetBlock As Excel.Range, _
-     ByRef StrErrorMsg As String) As Boolean
-     
-     ' VARIABLES DECLARATION ZONE ----------------------------
-     Dim wsTarget As Excel.Worksheet
-     Dim wbTarget As Excel.Workbook
-     Dim cellItem As Excel.Range
-     Dim vecMatrix As Variant
-     Dim booIsValid As Boolean, booPass As Boolean
-     Dim booHasData As Boolean
-     Dim lngResponse As Long
-     Dim lngRowIdx As Long, lngColIdx As Long
-     Dim varVal As Variant
-     
-     ' PROGRAM BODY ZONE ------------------------------------------
-     On Error GoTo EH
-     
-     ' VARIABLES ASIGNATION ZONE --------------------------------
-     Let fnc_util_validate_range_safety = False
-     Let StrErrorMsg = "Success!"
-     Let sFn = "fnc_util_validate_range_safety"
-     Let booIsValid = True
-     
-     If rngTargetBlock Is Nothing Then
-          Let booIsValid = False
-          Let StrErrorMsg = sFn & "-Error: Target range block is Nothing."
-     End If
-     
-     If booIsValid Then
-          Set wsTarget = rngTargetBlock.Worksheet
-          Set wbTarget = wsTarget.Parent
-          ' 1. Workbook Protection Check
-          If wbTarget.ReadOnly Then
-               Let booIsValid = False
-               Let StrErrorMsg = sFn & "-Error: Target workbook '" & wbTarget.Name & "' is read-only."
-          End If
-     End If
-     
-     ' 2. Cell Locks & Merged Cells Inspection under Sheet Protection
-     If booIsValid Then
-          For Each cellItem In rngTargetBlock
-               If wsTarget.ProtectContents And cellItem.Locked Then
-                    Let booIsValid = False
-                    Let StrErrorMsg = sFn & "-Error: Target range intersects locked cells while worksheet protection is active."
-                    Exit For
-               End If
-               
-               If cellItem.MergeCells Then
-                    Let booIsValid = False
-                    Let StrErrorMsg = sFn & "-Error: Target range intersects merged cells."
-                    Exit For
-               End If
-          Next cellItem
-     End If
-     
-     ' 3. Data Collision & User Prompt Strategy
-     If booIsValid Then
-          Let booHasData = False
-          For Each cellItem In rngTargetBlock
-               If Not (VBA.IsEmpty(cellItem.Value2) Or cellItem.Value2 = vbNullString) Then
-                    Let booHasData = True
-                    Exit For
-               End If
-          Next cellItem
-          
-          If booHasData Then
-               Let lngResponse = MsgBox("The target range already contains data. Do you wish to overwrite existing information?", vbYesNo + vbExclamation, "ExcliqLite - Data Collision Warning")
-               If lngResponse = vbNo Then
-                    Let booIsValid = False
-                    Let StrErrorMsg = sFn & "-Aborted: Operation cancelled by user due to data collision."
-               End If
-          End If
-     End If
-     
-     ' 4. String Length Pre-flight Check (Excel 32,767 character limit per cell)
-     If booIsValid Then
-          Let vecMatrix = pVecArray
-          If VBA.IsArray(vecMatrix) Then
-               For lngRowIdx = LBound(vecMatrix, 1) To UBound(vecMatrix, 1)
-                    For lngColIdx = LBound(vecMatrix, 2) To UBound(vecMatrix, 2)
-                         Let varVal = vecMatrix(lngRowIdx, lngColIdx)
-                         If VarType(varVal) = VBA.vbString Then
-                              If Len(VBA.CStr(varVal)) > 32767 Then
-                                   Let booIsValid = False
-                                   Let StrErrorMsg = sFn & "-Error: Data contains a string exceeding Excel's 32,767 character limit."
-                                   Exit For
-                              End If
-                         End If
-                    Next lngColIdx
-               Next lngRowIdx
-          End If
-     End If
-
-     Let fnc_util_validate_range_safety = booIsValid
-
-EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
-     If Not wsTarget Is Nothing Then Set wsTarget = Nothing
-     If Not wbTarget Is Nothing Then Set wbTarget = Nothing
-     If Not cellItem Is Nothing Then Set cellItem = Nothing
-     Let vecMatrix = Empty
-     
-     Call xsa_error_raise(sFn, VBA.Err.Description)
-
-End Function
-
-' ------------------------------------------------------------
-' 3. STRATEGY PHASE 3: PURE EXECUTION ENGINE WITH PERFORMANCE OPTIMIZATION
-' ------------------------------------------------------------
-
-' ------------------------------------------------------------
-' FUNCTION INFORMATION ZONE
-' Comments:     Performs pure sequential matrix writing with screen updating,
-'               manual calculation, and event suppression for maximum throughput.
-' Arguments:    ColRecordsets: Collection of clsXlRecordset objects.
-'               RngStartCell: Initial starting cell.
-'               BooVerticalStack: True for vertical, False for horizontal.
-'               LngSpacing: Empty rows/columns spacing between matrices.
-'               StrErrorMsg: Output error message string by reference.
-' Returns:      Boolean: True if dump execution succeeds.
-' ------------------------------------------------------------
-Public Function fnc_util_execute_batch_dump( _
-     ByRef RngStartCell As Range, _
-     ByVal LngSpacing As Long, _
-     ByRef StrErrorMsg As String) As Boolean
-     
-     ' VARIABLES DECLARATION ZONE ----------------------------
-     Dim wsTarget As Excel.Worksheet
-     Dim vecMatrix As Variant
-     Dim booIsValid As Boolean
-     Dim lngMatRows As Long
-     Dim lngMatCols As Long
-     Dim lngCursorRow As Long
-     Dim lngCursorCol As Long
-     Dim xlCalcState As XlCalculation
-     
-     ' PROGRAM BODY ZONE -------------------------------------
-     On Error GoTo EH
-     
-     ' VARIABLES ASIGNATION ZONE --------------------------------
-     Let fnc_util_execute_batch_dump = False
-     Let StrErrorMsg = "Success!"
-     Let sFn = "fnc_util_execute_batch_dump"
-     Let booIsValid = True
-     Let vecMatrix = pVecArray
-     
-     ' Performance Optimization Toggles
-     Let xlCalcState = Application.Calculation
-     Application.ScreenUpdating = False
-     Application.Calculation = xlCalculationManual
-     Application.EnableEvents = False
-     
-     Set wsTarget = RngStartCell.Worksheet
-     Let lngCursorRow = RngStartCell.Row
-     Let lngCursorCol = RngStartCell.Column
-     
-     If VBA.IsArray(vecMatrix) Then
-          Let lngMatRows = UBound(vecMatrix, 1) - LBound(vecMatrix, 1) + 1
-          Let lngMatCols = UBound(vecMatrix, 2) - LBound(vecMatrix, 2) + 1
-          
-          If lngMatRows > 0 And lngMatCols > 0 Then
-               Let wsTarget.Cells(lngCursorRow, lngCursorCol).Resize(lngMatRows, lngMatCols).Value2 = vecMatrix
-          End If
-     End If
-     
-     Let fnc_util_execute_batch_dump = booIsValid
-
-EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Guarantee environment restoration on runtime fault
-     Application.EnableEvents = True
-     Application.Calculation = xlCalcState
-     Application.ScreenUpdating = True
-     
-     Call xsa_error_raise(sFn, VBA.Err.Description)
-     
-End Function
-
-' ------------------------------------------------------------
-' 4. ORCHESTRATOR: ENTRY POINT
-' ------------------------------------------------------------
-
-' ------------------------------------------------------------
-' FUNCTION INFORMATION ZONE ----------------------------------
-' Comments:     Orchestrates the complete batch dump pipeline using Strategy pattern phases:
-'               1. Footprint Calculation -> 2. Safety & Collision Audit -> 3. Pure Execution.
-' Arguments:    ColRecordsets: Collection of clsXlRecordset objects.
-'               RngStartCell: Initial starting cell.
-'               BooVerticalStack: True for vertical, False for horizontal.
-'               LngSpacing: Empty rows/columns spacing between matrices.
-'               StrErrorMsg: Output error message string by reference.
-' Returns:      Boolean: True if entire workflow succeeds.
-' ------------------------------------------------------------
-' Date          Developer   Action
-' ------------------------------------------------------------
-' 10/11/26      Roccou      Refactored to delegate boundary validation to pre-flight check
-' ------------------------------------------------------------
-Public Function mtd_dump_batch_to_range( _
-     ByRef RngStartCell As Range, _
-     ByVal LngSpacing As Long) As Boolean
-
-     ' VARIABLES DECLARATION ZONE ---------------------------------
-     Dim rngTargetBlock As Excel.Range
-     Dim booIsValid As Boolean
-     
-     ' PROGRAM BODY ZONE ------------------------------------------
-     On Error GoTo EH
-     Let sFn = "mtd_dump_batch_to_range"
-     Let mtd_dump_batch_to_range = False
-     
-     ' Phase 1: Calculate Bounding Footprint
-     Let booIsValid = fnc_util_calculate_batch_footprint(RngStartCell, LngSpacing, rngTargetBlock, pStrMsgError)
-     
-     ' Phase 2: Validate Target Range Safety (Locks, Merged Cells, Data Collision & String Limits)
-     If booIsValid Then Let booIsValid = fnc_util_validate_range_safety(rngTargetBlock, pStrMsgError)
-     
-     ' Phase 3: Execute Pure Batch Dump with Performance Toggles
-     If booIsValid Then Let booIsValid = fnc_util_execute_batch_dump(RngStartCell, LngSpacing, pStrMsgError)
-     
-     Let mtd_dump_batch_to_range = booIsValid
-     
-EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
-     Call xsa_error_raise(sFn, VBA.Err.Description)
-     
-End Function
-
-' --------------------------------------------------------------------------
-' FUNCTION INFORMATION ZONE ------------------------------------------------
-' Comments:     Gets value from specific row and column indices in the query array
-' Arguments:    lngRow: Row index (1-based)
-'               lngCol: Column index (1-based)
-' Returns:      Variant: Cell value
-' --------------------------------------------------------------------------
-Public Function GetValue(ByVal lngRow As Long, ByVal lngCol As Long) As Variant
-    
-    On Error GoTo EH
-    If Me.BooIsEmpty Then Exit Function
-    If lngRow >= LBound(pVecArray, 1) And lngRow <= UBound(pVecArray, 1) Then
-        If lngCol >= LBound(pVecArray, 2) And lngCol <= UBound(pVecArray, 2) Then
-            Let GetValue = pVecArray(lngRow, lngCol)
-            Exit Function
-        End If
-    End If
-EH:
-    Let GetValue = Empty
-
-End Function
-
-' --------------------------------------------------------------------------
-' FUNCTION INFORMATION ZONE ------------------------------------------------
-' Comments:     Dumps recordset array directly to a target range on a sheet
-' Arguments:    rTarget: Destination Range object
-'               booIncludeHeaders: Flag to write headers
-' Returns:      Boolean: Success status
-' --------------------------------------------------------------------------
-Public Function DumpToRange(ByRef rTarget As Range, Optional ByVal LngSpacing As Long = 1) As Boolean
-    
-     On Error GoTo EH
-     
-     Let DumpToRange = mtd_dump_batch_to_range(rTarget, LngSpacing)
-     
-EH:
-     Call xsa_error_show(VBA.Err.Description, vbInformation)
-
-End Function
-
-' --------------------------------------------------------------------------
-' FUNCTION INFORMATION ZONE ------------------------------------------------
-' Comments:     Clears and resets recordset state
-' Returns:      Boolean: True on completion
-' --------------------------------------------------------------------------
-Public Function ClearRecordset() As Boolean
-    
-     On Error GoTo EH
-     Let pVecArray = Array()
-     Set pRngRange = Nothing
-     Set pLobListObject = Nothing
-     Let pStrTableNameLO = ""
-     Let pStrTableName = ""
-     Let pLngNumRows = 0
-     Let pLngNumColumns = 0
-     Let pLngNumRowsQuery = 0
-     Let pLngNumColsQuery = 0
-     Let pLngMaxId = -1
-     Let pLngNextId = 0
-     Let pBooSuccess = False
-     Let pStrMsgError = "Cleaned Recordset."
-     Let pStrQuery = ""
-     Let pLngCurrentRow = 0
-     
-     Let ClearRecordset = True
-     Exit Function
-EH:
-     Let ClearRecordset = False
-    
-End Function

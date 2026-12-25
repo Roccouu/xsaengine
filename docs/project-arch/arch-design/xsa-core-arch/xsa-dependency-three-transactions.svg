@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 325" width="1120" height="325" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="tx-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#20039C"/>
+    </marker>
+    <marker id="tx-cross" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9C7803"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="325" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1088" height="293" rx="6" fill="#FFFFFF" stroke="#32331B" stroke-width="1.5"/>
+  <rect x="16" y="16" width="1088" height="40" rx="6" fill="#20039C"/>
+  <rect x="16" y="44" width="1088" height="12" fill="#20039C"/>
+  <text x="36" y="41" fill="#FFFFFF" font-size="15" font-weight="700">Árbol de dependencias — Componente Transacciones (CoW cliente-servidor)</text>
+
+  <rect x="330" y="72" width="460" height="36" rx="4" fill="#F2F1FA" stroke="#20039C" stroke-width="1.4"/>
+  <text x="560" y="94" text-anchor="middle" fill="#20039C" font-size="11.5" font-weight="700">XSATransaction(Action, [TargetTables])</text>
+
+  <rect x="40" y="132" width="242" height="44" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="161" y="151" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">tra_mtd__begin_transaction</text>
+  <text x="161" y="167" text-anchor="middle" fill="#32331B" font-size="9.6">DBMS sin args · libre con lista</text>
+
+  <rect x="306" y="132" width="242" height="44" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="427" y="151" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">register_transaction_tables</text>
+  <text x="427" y="167" text-anchor="middle" fill="#32331B" font-size="9.6">Solo modo libre (xsaTransRegister)</text>
+
+  <rect x="572" y="132" width="242" height="44" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="693" y="151" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">tra_mtd__commit_transaction</text>
+  <text x="693" y="167" text-anchor="middle" fill="#32331B" font-size="9.6">Libera m_vecTxSnapshots y m_dicTxIndex</text>
+
+  <rect x="838" y="132" width="242" height="44" rx="4" fill="#FFFFFF" stroke="#1F1B33" stroke-width="1.2"/>
+  <text x="959" y="151" text-anchor="middle" fill="#1F1B33" font-size="10.8" font-weight="700">tra_mtd__rollback_transaction</text>
+  <text x="959" y="167" text-anchor="middle" fill="#32331B" font-size="9.6">LIFO solo en xsaTxStateSnapshotted</text>
+
+  <path d="M 560 108 L 560 120 L 161 120 L 161 132" fill="none" stroke="#20039C" stroke-width="1.4" marker-end="url(#tx-pri)"/>
+  <path d="M 560 108 L 560 120 L 427 120 L 427 132" fill="none" stroke="#20039C" stroke-width="1.4" marker-end="url(#tx-pri)"/>
+  <path d="M 560 108 L 560 120 L 693 120 L 693 132" fill="none" stroke="#20039C" stroke-width="1.4" marker-end="url(#tx-pri)"/>
+  <path d="M 560 108 L 560 120 L 959 120 L 959 132" fill="none" stroke="#20039C" stroke-width="1.4" marker-end="url(#tx-pri)"/>
+
+  <rect x="40" y="206" width="520" height="82" rx="4" fill="#FFFFFF" stroke="#20039C" stroke-width="1.2"/>
+  <text x="56" y="226" fill="#1F1B33" font-size="11" font-weight="700">Servidor agnóstico y adaptadores (tra_core / tra_atom)</text>
+  <text x="56" y="243" fill="#32331B" font-size="9.8">register_manifest_entry (Pending) · ensure_tx_snapshot (CoW -&gt; Snapshotted)</text>
+  <text x="56" y="258" fill="#32331B" font-size="9.8">parse_free_table_list · resolve_free_table_spec (bloquea tbl_xsa_*)</text>
+  <text x="56" y="273" fill="#32331B" font-size="9.8">Adaptadores: tx_spec_from_dbms · tx_spec_from_lo -&gt; TXsaTxTargetSpec</text>
+
+  <rect x="584" y="206" width="496" height="82" rx="4" fill="#F8F8F4" stroke="#9C7803" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="600" y="226" fill="#1F1B33" font-size="11" font-weight="700">Enlaces cruzados</text>
+  <text x="600" y="243" fill="#32331B" font-size="9.8">Invocado antes de mutar en set_core, upd_core, del_core y RI en cascada</text>
+  <text x="600" y="258" fill="#32331B" font-size="9.8">Rollback sincroniza AI con sync_reg_max_ai o reg_atom__fnc_update_table_max_ai</text>
+  <text x="600" y="273" fill="#32331B" font-size="9.8">Reusa lexer_xsa_get_flag_thisworkbook y ResUtilFncValidateBookSafety</text>
+
+  <line x1="295" y1="176" x2="295" y2="206" stroke="#20039C" stroke-width="1.4" marker-end="url(#tx-pri)"/>
+  <line x1="560" y1="247" x2="584" y2="247" stroke="#9C7803" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#tx-cross)"/>
+</svg>

@@ -1,7 +1,5 @@
 Attribute VB_Name = "mod_xsa_rst"
 Option Explicit
-'Option Private Module
-
 
 ' ============================== CREDITS AND LICENSE =============================== '
 ' LICENSE & ACKNOWLEDGMENTS
@@ -43,20 +41,27 @@ Option Explicit
 ' TYPE VARIABLES CUSTOM
 ' ---------------------------------------
 
-' DATABASE RECORDSET
-Public Type gty_XLDB_RECORDSET
-     VecArray As Variant
-     rngRange As Range
-     LobListObject As Excel.ListObject
-     strTableNameLO As String
-     StrTableName As String
+' ------------------------------------------------------------------------------
+' TYPE INFORMATION ZONE
+' Comments:     Lightweight User-Defined Type (UDT) alternative to XSARecordset
+'               for high-speed stack/array query execution (xsaAsStructure).
+' ------------------------------------------------------------------------------
+Public Type TXSARecordset
+     DataMatrix As Variant
+     DataRange As Excel.Range
+     GetListObject As Excel.ListObject
+     TableNameListObject As String
+     TableName As String
      LngNumRows As Long
-     LngNumColumns As Long
+     LngNumCols As Long
      LngNumRowsQuery As Long
      LngNumColsQuery As Long
-     LngMaxId As Long
+     lngMaxId As Long
      LngNextId As Long
-     BooSuccess As Boolean
-     StrMsgError As String
-     StrQuery As String
+     Success As Boolean
+     IsEmptyMatrix As Boolean
+     ErrorMessage As String
+     QueryString As String
+     QueryType As String
 End Type
+

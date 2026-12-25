@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .catalog-box { fill: #161b22; stroke: #388bfd; stroke-width: 1.8; stroke-dasharray: 6,4; rx: 12; }
+      .tbl-card { fill: #161b22; stroke: #30363d; stroke-width: 1.5; rx: 8; }
+      .tbl-header-blue { fill: #1f6feb; }
+      .tbl-header-green { fill: #238636; }
+      .tbl-header-purple { fill: #8957e5; }
+      .tbl-header-amber { fill: #9e6a03; }
+      .tbl-header-teal { fill: #0e7490; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; fill: #f0f6fc; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 12px; fill: #8b949e; }
+      .tbl-name { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+      .col-pk { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #e3b341; }
+      .col-fk { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; font-weight: 600; fill: #79c0ff; }
+      .col-std { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; fill: #c9d1d9; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; font-weight: 600; fill: #58a6ff; }
+      .note { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; fill: #8b949e; }
+      .rel-line { stroke: #58a6ff; stroke-width: 1.8; fill: none; marker-end: url(#arrow-blue); }
+      .rel-phys { stroke: #3fb950; stroke-width: 1.8; stroke-dasharray: 4,3; fill: none; marker-end: url(#arrow-green); }
+    </style>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#58a6ff" />
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#3fb950" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="1120" height="620" rx="12" />
+
+  <!-- Header -->
+  <text x="32" y="38" class="title">XSAEngine — Master DBMS Catalog Schema (sht_xsa_dbms)</text>
+  <text x="32" y="58" class="subtitle">Normalized 5-Table System Metadata Catalog hosted in xlSheetVeryHidden inside Host Workbook / .xlam Add-in</text>
+
+  <!-- Master Catalog Container -->
+  <rect class="catalog-box" x="28" y="76" width="1064" height="398" />
+  <text x="46" y="100" class="tag">SYSTEM CATALOG WORKSHEET: sht_xsa_dbms (xlSheetVeryHidden)</text>
+
+  <!-- TABLE 1: tbl_xsa_dbs -->
+  <g transform="translate(46, 116)">
+    <rect class="tbl-card" width="290" height="172" />
+    <path d="M 0 8 Q 0 0 8 0 L 282 0 Q 290 0 290 8 L 290 28 L 0 28 Z" class="tbl-header-blue" />
+    <text x="12" y="19" class="tbl-name">tbl_xsa_dbs (Databases)</text>
+    <text x="12" y="48" class="col-pk">PK  db_id (LONG AI)</text>
+    <text x="12" y="66" class="col-fk">UQ  db_name (STRING)</text>
+    <text x="12" y="84" class="col-std">    wbk_name (STRING)</text>
+    <text x="12" y="102" class="col-std">    default_sheet (STRING)</text>
+    <text x="12" y="120" class="col-std">    visibility_mode (VISIBLE|HIDDEN|VERYHIDDEN)</text>
+    <text x="12" y="138" class="col-std">    status (ACTIVE|LOCKED)</text>
+    <text x="12" y="156" class="col-std">    created_at (DATE)</text>
+  </g>
+
+  <!-- TABLE 2: tbl_xsa_reg -->
+  <g transform="translate(405, 116)">
+    <rect class="tbl-card" width="310" height="188" />
+    <path d="M 0 8 Q 0 0 8 0 L 302 0 Q 310 0 310 8 L 310 28 L 0 28 Z" class="tbl-header-green" />
+    <text x="12" y="19" class="tbl-name">tbl_xsa_reg (Table Registry)</text>
+    <text x="12" y="48" class="col-pk">PK  reg_id (LONG AI)</text>
+    <text x="12" y="66" class="col-fk">FK  db_name -&gt; tbl_xsa_dbs.db_name</text>
+    <text x="12" y="84" class="col-std">    logical_name (e.g. customers)</text>
+    <text x="12" y="102" class="col-std">    physical_name (e.g. lo_sales_db_cust)</text>
+    <text x="12" y="120" class="col-std">    sheet_name (STRING)</text>
+    <text x="12" y="138" class="col-std">    field_ai (STRING)</text>
+    <text x="12" y="156" class="col-std">    field_max_id (LONG)</text>
+    <text x="12" y="174" class="col-std">    schema_def (col:TYPE:PK|AI|NN|DEF)</text>
+  </g>
+
+  <!-- TABLE 3: tbl_xsa_rel -->
+  <g transform="translate(774, 116)">
+    <rect class="tbl-card" width="298" height="188" />
+    <path d="M 0 8 Q 0 0 8 0 L 290 0 Q 298 0 298 8 L 298 28 L 0 28 Z" class="tbl-header-teal" />
+    <text x="12" y="19" class="tbl-name">tbl_xsa_rel (Foreign Keys)</text>
+    <text x="12" y="48" class="col-pk">PK  rel_id (LONG AI)</text>
+    <text x="12" y="66" class="col-fk">FK  db_name -&gt; tbl_xsa_dbs.db_name</text>
+    <text x="12" y="84" class="col-std">    rel_name (STRING)</text>
+    <text x="12" y="102" class="col-std">    child_table (STRING)</text>
+    <text x="12" y="120" class="col-std">    child_column (STRING)</text>
+    <text x="12" y="138" class="col-std">    parent_table (STRING)</text>
+    <text x="12" y="156" class="col-std">    parent_column (STRING)</text>
+    <text x="12" y="174" class="col-std">    on_rules (DEL=RESTRICT;UPD=CASCADE)</text>
+  </g>
+
+  <!-- TABLE 4: tbl_xsa_usr -->
+  <g transform="translate(180, 318)">
+    <rect class="tbl-card" width="330" height="138" />
+    <path d="M 0 8 Q 0 0 8 0 L 322 0 Q 330 0 330 8 L 330 28 L 0 28 Z" class="tbl-header-purple" />
+    <text x="12" y="19" class="tbl-name">tbl_xsa_usr (RBAC Users)</text>
+    <text x="12" y="48" class="col-pk">PK  user_id (LONG AI)</text>
+    <text x="12" y="66" class="col-fk">UQ  user_name (STRING)</text>
+    <text x="12" y="84" class="col-std">    credentials (CHRTRAN Encrypted)</text>
+    <text x="12" y="102" class="col-std">    role_level (SYSADMIN|DB_OWNER|RW|RO)</text>
+    <text x="12" y="120" class="col-std">    allowed_dbs (* or CSV db list) | is_active</text>
+  </g>
+
+  <!-- TABLE 5: tbl_xsa_ses -->
+  <g transform="translate(580, 318)">
+    <rect class="tbl-card" width="350" height="138" />
+    <path d="M 0 8 Q 0 0 8 0 L 342 0 Q 350 0 350 8 L 350 28 L 0 28 Z" class="tbl-header-amber" />
+    <text x="12" y="19" class="tbl-name">tbl_xsa_ses (Active Sessions &amp; Locks)</text>
+    <text x="12" y="48" class="col-pk">PK  session_token (STRING)</text>
+    <text x="12" y="66" class="col-fk">FK  user_name -&gt; tbl_xsa_usr.user_name</text>
+    <text x="12" y="84" class="col-std">    machine_name (Environ ComputerName)</text>
+    <text x="12" y="102" class="col-std">    active_db | role_level</text>
+    <text x="12" y="120" class="col-std">    started_at | last_ping_at (60m TTL) | status</text>
+  </g>
+
+  <!-- Catalog Relationships -->
+  <line x1="336" y1="182" x2="397" y2="182" class="rel-line" />
+  <path d="M 336 165 L 368 165 L 368 108 L 745 108 L 745 182 L 766 182" class="rel-line" />
+  <line x1="510" y1="384" x2="572" y2="384" class="rel-line" />
+
+  <!-- Physical Data Worksheets Layer -->
+  <rect x="28" y="498" width="1064" height="96" rx="10" fill="#161b22" stroke="#2ea043" stroke-width="1.5" />
+  <text x="46" y="522" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#3fb950">PHYSICAL USER DATABASE WORKSHEETS (e.g. sht_sales — VISIBLE | HIDDEN | VERYHIDDEN)</text>
+  <text x="46" y="544" class="note">• Each logical table in tbl_xsa_reg materializes as a physical Excel.ListObject (e.g. lo_sales_db_customers, lo_sales_db_orders).</text>
+  <text x="46" y="562" class="note">• Native Excel formatting (TableStyleMedium2), FormulaR1C1 columns, and cell values coexist safely with SQL DDL/DML &amp; Copy-on-Write Rollbacks.</text>
+  <text x="46" y="580" class="note">• Zero external files (.mdb/.accdb/.sqlite): the entire database travels self-contained inside the Excel workbook or .xlam Add-in.</text>
+
+  <!-- Connector Catalog -> Physical Sheets -->
+  <line x1="560" y1="304" x2="560" y2="490" class="rel-phys" />
+</svg>

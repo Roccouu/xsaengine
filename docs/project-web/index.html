@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+  <!-- Primary SEO & OpenGraph Metadata -->
+  <title>XSAEngine — In-Memory Relational SQL &amp; Multi-DB DBMS in 100% Pure VBA</title>
+  <meta name="description" content="A zero-dependency, high-speed relational SQL engine and full-featured Database Management System engineered natively in VBA 7.1 for Excel workbooks and .xlam Add-ins." />
+  <meta name="keywords" content="XSAEngine, VBA SQL Engine, Excel DBMS, Pure VBA, ListObject SQL, Excel Add-in, Rocfor.js, Copy-on-Write Transactions, CHRTRAN, ENCDEC" />
+  <meta name="author" content="Roberto Carlos Romay Medina (Roccou)" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="XSAEngine — Excel SQL Artisanal Engine v1.0.0" />
+  <meta property="og:description" content="In-Memory Relational SQL &amp; Multi-DB DBMS in 100% Pure VBA. Zero COM dependencies, 32/64-bit Windows &amp; macOS." />
+
+  <!-- Anti-Flash Theme Bootstrapper -->
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('xsa-theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+        var savedLang = localStorage.getItem('xsa-lang');
+        if (savedLang === 'es' || savedLang === 'en') {
+          document.documentElement.setAttribute('lang', savedLang);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <!-- Root Mounting Containers for Rocfor.js Components -->
+  <div id="xsa-navbar-mount"></div>
+
+  <main id="xsa-main-content">
+    <section id="xsa-hero-mount"></section>
+    <section id="xsa-modes-mount"></section>
+    <section id="xsa-arch-mount"></section>
+    <section id="xsa-sql-mount"></section>
+    <section id="xsa-crypto-mount"></section>
+    <section id="xsa-api-mount"></section>
+    <section id="xsa-book-mount"></section>
+  </main>
+
+  <div id="xsa-footer-mount"></div>
+
+  <!-- Rocfor.js v1.0.0 (Official jsDelivr CDN with Local Fallback) -->
+  <script
+    src="https://cdn.jsdelivr.net/gh/Roccouu/rocfor@master/project-dist/rocforjs/rocfor-1.0.0.min.js"
+    onerror="this.onerror=null;this.src='assets/js/rocfor-1.0.0.min.js';"
+  ></script>
+
+  <!-- Bilingual Dictionary & Rocfor.js Component Application -->
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

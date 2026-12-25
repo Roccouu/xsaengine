@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="u-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#20039C"/>
+    </marker>
+    <marker id="u-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#989C03"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="440" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="928" height="408" rx="6" fill="#FFFFFF" stroke="#32331B" stroke-width="1.5"/>
+
+  <rect x="16" y="16" width="928" height="46" rx="6" fill="#20039C"/>
+  <rect x="16" y="50" width="928" height="12" fill="#20039C"/>
+  <text x="36" y="44" fill="#FFFFFF" font-size="16" font-weight="700">XSAEngine y Excel en tres piezas</text>
+
+  <!-- Izquierda: Tu código -->
+  <rect x="40" y="96" width="230" height="236" rx="6" fill="#F6F6FA" stroke="#1F1B33" stroke-width="1.3"/>
+  <rect x="40" y="96" width="230" height="6" rx="3" fill="#1F1B33"/>
+  <text x="155" y="128" text-anchor="middle" fill="#1F1B33" font-size="13.5" font-weight="700">Tu macro</text>
+  <text x="155" y="148" text-anchor="middle" fill="#32331B" font-size="10.5">(quien pide)</text>
+  <text x="58" y="184" fill="#1F1B33" font-size="11">Pide en SQL:</text>
+  <text x="58" y="204" fill="#32331B" font-size="10.5">• buscar filas</text>
+  <text x="58" y="222" fill="#32331B" font-size="10.5">• agregar o editar</text>
+  <text x="58" y="240" fill="#32331B" font-size="10.5">• borrar</text>
+  <text x="58" y="276" fill="#1F1B33" font-size="10.5" font-weight="700">No toca celdas</text>
+  <text x="58" y="293" fill="#32331B" font-size="10.2">ni escribe bucles</text>
+  <text x="58" y="309" fill="#32331B" font-size="10.2">fila por fila.</text>
+
+  <!-- Centro: XSAEngine -->
+  <rect x="352" y="96" width="256" height="236" rx="6" fill="#F2F1FA" stroke="#20039C" stroke-width="1.8"/>
+  <rect x="352" y="96" width="256" height="6" rx="3" fill="#20039C"/>
+  <text x="480" y="128" text-anchor="middle" fill="#20039C" font-size="14" font-weight="700">XSAEngine</text>
+  <text x="480" y="148" text-anchor="middle" fill="#32331B" font-size="10.5">(la mesa de trabajo en RAM)</text>
+  <text x="372" y="184" fill="#1F1B33" font-size="11">1. Entiende el SQL.</text>
+  <text x="372" y="210" fill="#1F1B33" font-size="11">2. Filtra, ordena y cruza</text>
+  <text x="386" y="227" fill="#32331B" font-size="10.2">en memoria, muy rápido.</text>
+  <text x="372" y="254" fill="#1F1B33" font-size="11">3. Si algo sale mal, puede</text>
+  <text x="386" y="271" fill="#32331B" font-size="10.2">deshacer (transacción).</text>
+  <text x="372" y="298" fill="#1F1B33" font-size="11">4. Evita pisar fórmulas.</text>
+
+  <!-- Derecha: Excel COM -->
+  <rect x="690" y="96" width="230" height="236" rx="6" fill="#FFFFFF" stroke="#32331B" stroke-width="1.4"/>
+  <rect x="690" y="96" width="230" height="6" rx="3" fill="#9C7803"/>
+  <text x="805" y="128" text-anchor="middle" fill="#1F1B33" font-size="13.5" font-weight="700">Excel (COM)</text>
+  <text x="805" y="148" text-anchor="middle" fill="#32331B" font-size="10.5">(la despensa)</text>
+  <text x="708" y="184" fill="#1F1B33" font-size="11">Guarda tablas reales:</text>
+  <text x="708" y="206" fill="#32331B" font-size="10.5">• sueltas en hojas</text>
+  <text x="708" y="224" fill="#32331B" font-size="10.5">• o en modo base</text>
+  <text x="718" y="240" fill="#32331B" font-size="10.5">de datos</text>
+  <text x="708" y="276" fill="#1F1B33" font-size="10.5" font-weight="700">COM = el puente</text>
+  <text x="708" y="293" fill="#32331B" font-size="10.2">que deja a VBA leer</text>
+  <text x="708" y="309" fill="#32331B" font-size="10.2">y escribir en Excel.</text>
+
+  <!-- Flechas izquierda <-> centro -->
+  <line x1="270" y1="176" x2="352" y2="176" stroke="#20039C" stroke-width="2" marker-end="url(#u-pri)"/>
+  <text x="311" y="167" text-anchor="middle" fill="#1F1B33" font-size="10">orden SQL</text>
+
+  <line x1="352" y1="258" x2="270" y2="258" stroke="#989C03" stroke-width="2" marker-end="url(#u-ok)"/>
+  <text x="311" y="249" text-anchor="middle" fill="#1F1B33" font-size="10">resultado</text>
+  <text x="311" y="274" text-anchor="middle" fill="#32331B" font-size="9.2">o sí / no</text>
+
+  <!-- Flecha centro <-> derecha -->
+  <line x1="608" y1="214" x2="690" y2="214" stroke="#20039C" stroke-width="2" marker-start="url(#u-pri)" marker-end="url(#u-pri)"/>
+  <text x="649" y="198" text-anchor="middle" fill="#1F1B33" font-size="10">tabla</text>
+  <text x="649" y="232" text-anchor="middle" fill="#32331B" font-size="9.5">entera</text>
+
+  <!-- Idea clave al pie -->
+  <rect x="40" y="354" width="880" height="50" rx="5" fill="#F8F8F4" stroke="#989C03" stroke-width="1.3"/>
+  <text x="58" y="376" fill="#1F1B33" font-size="11" font-weight="700">Por qué importa:</text>
+  <text x="166" y="376" fill="#1F1B33" font-size="11">cruzar el puente COM cuesta tiempo. Sacar la tabla de una vez, trabajar en RAM</text>
+  <text x="58" y="394" fill="#32331B" font-size="10.8">y devolverla junta evita cientos de viajes cortos. Si quieres ver el resultado en otra hoja, también lo pega por ti.</text>
+</svg>
