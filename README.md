@@ -293,7 +293,7 @@ Import the standard modules from `dev/arch-structure/xsaengine/examples/` into a
 ## Materiales
 
 * **Book:** [XSAEngine + Manual API](docs/project-book/xsaengine-v100-book-en.pdf)
-* **Webpage:** [XSAEngine Webpage](https://roccouu.github.io/xsaengine/docs/project-web/index.html)
+* **Webpage:** [XSAEngine Webpage](https://roccouu.github.io/xsaengine/)
 
 ---
 
