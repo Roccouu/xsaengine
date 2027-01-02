@@ -9,12 +9,16 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 
+' ==============================================================================
 ' A. MODULE INFORMATION AREA
+' ==============================================================================
 
+' ==============================================================================
 ' CLASS: XSAEngine (Class Excel SQL Artisanal Engine)
 ' DESCRIPTION: Artisanal in RAM memory for SQL requests using Bulk operations
 '              optimized gestion on Excel's ListObjects, producing XSARecordsets
 '              robust objects and structures.
+' ==============================================================================
 
 ' ======================= MODULE XSAENGINE CORE STRUCTURE ======================
 
@@ -56,19 +60,29 @@ Option Explicit
 ' GitHub: https://github.com/roccouu/
 ' 2026, POTOS√ç - BOLIVIA
 ' Acknowledgments to Dark World Systems & Alter Ego Projects
+' ==============================================================================
 
+' ==============================================================================
 ' B. PRIVATE GLOBAL VARIABLES AREA
+' ==============================================================================
 
+' ==============================================================================
 ' ENUMERATIONS, USER-DEFINED TYPES (UDTs) & MODULE STATE VARIABLES
 ' Declarations Zone (respecting strict dependency order)
+' ==============================================================================
 
+' ------------------------------------------------------------------------------
 ' XSAEngine.cls - PATCH / UPGRADE PACKAGE: XSA_TX_V2
 ' ARCHITECTURE: Agnostic Client-Server Transaction Engine (DBMS + Free Mode)
+'               with Fail-Fast Manifest & Demand Copy-on-Write (CoW)
 ' STANDARD:     100% Vanilla VBA 7.1 | Frost Atomic | Strict Typing | Silent Mode
 ' DATE:         07/12/2026
 ' DEVELOPERS:   Roccou & Gemini
+' ------------------------------------------------------------------------------
 
+' --------------------------------------------------------------------------
 ' B0. XSA Lexer Encapsulated SQL Directives Contract
+' --------------------------------------------------------------------------
 Private Type TXsaDirectives
      xsaIsBulk            As Boolean
      xsaNoMatrix          As Boolean
@@ -81,7 +95,9 @@ Private Type TXsaDirectives
      xsaOwnAppTable       As Boolean
 End Type
 
+' ------------------------------------------------------------------------------
 ' B1. ENUMERATIONS (DBMS, FUNCTION CATALOG & INTERNAL CRYPTOGRAPHY)
+' ------------------------------------------------------------------------------
 Private Enum En_XSA_FUNC_CATEGORY
      xsaFnScalar = 1&
      xsaFnAggregate = 2&
@@ -127,7 +143,9 @@ Public Enum En_XSA_DBMS_FORCE
      xsaDBMSNoForceCascade = 2&
 End Enum
 
+' ------------------------------------------------------------------------------
 ' B2. USER-DEFINED TYPES (STRICT DEPENDENCY ORDER: CHILD UDTs BEFORE PARENTS)
+' ------------------------------------------------------------------------------
 Private Type TXsaSession
      SessionToken        As String
      IsAuthenticated     As Boolean
@@ -245,7 +263,9 @@ Private Type TXsaTransactionSnapshot
      IsRegisteredTable    As Boolean
 End Type
 
+' ------------------------------------------------------------------------------
 ' ALTER TABLES CLAUSE, ActionType COMMANDS: ADD_COL | DROP_COL | MODIFY_COL | RENAME_COL | RENAME_TBL | ADD_FK | DROP_FK
+' ------------------------------------------------------------------------------
 
 Private Type TXsaAlterSpec
      ActionType          As String
@@ -268,7 +288,9 @@ Private Type TXsaAlterSpec
      OnUpdateRule        As String
 End Type
 
+' ------------------------------------------------------------------------------
 ' B3. PRIVATE MODULE STATE VARIABLES (IN-MEMORY DATA MANAGER & CATALOGS)
+' ------------------------------------------------------------------------------
 Private m_udtSession             As TXsaSession
 Private m_udtActiveDB            As TXsaActiveDB
 Private m_udtFnCatalog()         As TXsaFunctionSpec
@@ -283,15 +305,21 @@ Private m_booTxActive            As Boolean
 Private m_enTxMode               As En_XSA_TX_MODE
 Private m_dicTxIndex             As Variant
 
+' ==============================================================================
 ' B4. CORE ENGINE private COMMON VARIABLES
+' ==============================================================================
 
 Private m_booThisWorkBook As Boolean
 
+' ------------------------------------------------------------------------------
 ' --- PRIVATE CLASS GLOBAL COMMON VARIABLES (HIERARCHY COMPLIANT) ---
+' ------------------------------------------------------------------------------
 ' Objejcts naming
 Private pStrWorkbooksList As String
 
+' ------------------------------------------------------------------------------
 ' REGISTER SYSTEM
+' ------------------------------------------------------------------------------
 Private Const p_STR_TABLEREG As String = "tbl_xsa_reg"
 Private Const p_STR_TABLEREL As String = "tbl_xsa_rel"
 Private Const p_STR_AI_FIELD As String = "AI_FIELD"
@@ -300,7 +328,9 @@ Private p_StrTableRel As String
 Private p_BooTableRegExists As Boolean
 Private p_BooTableRelExists As Boolean
 
+' ------------------------------------------------------------------------------
 ' COMMON ENUMERATIONS
+' ------------------------------------------------------------------------------
 ' Enum for query string sanitization
 Private Enum En_XSA_CRUD
     xsaSETQ = 1
@@ -331,12 +361,17 @@ Public Enum En_XSA_ARRAY_CONCAT_AXIS
     xsaConcatByColumns = 2     ' Horizontal concatenation (side-by-side: Src cols + Add cols)
 End Enum
 
+' ------------------------------------------------------------------------------
+' Comments:     Defines active storage mode for query results inside XSAEngine.
+' ------------------------------------------------------------------------------
 Public Enum En_XSA_SELECT_TYPE
      xsaAsObject = 1
      xsaAsStructure
 End Enum
 
+' ------------------------------------------------------------------------------
 ' Own response for Set, Upd and Del, improvement 1: 02/11/26
+' ------------------------------------------------------------------------------
 Private pBooSuccess As Boolean
 Private pStrMsgResponse As String ' x
 Private pLngCountSuccess As Long
@@ -353,7 +388,9 @@ Private pVecAllQueries() As String
 
 Private pEnSelectType As En_XSA_SELECT_TYPE
 
+' ------------------------------------------------------------------------------
 ' TRANSACTIONS
+' ------------------------------------------------------------------------------
 ' Enums for Transaction Management
 Public Enum En_XSA_TRANSANCTION_ACTION
     xsaTransBegin = 1
@@ -362,23 +399,33 @@ Public Enum En_XSA_TRANSANCTION_ACTION
     xsaTransRegister = 4
 End Enum
 
+' ------------------------------------------------------------------------------
 ' BULK VARIABELS
+' ------------------------------------------------------------------------------
 ' Bulk variables - properties
 Private pColRecordsets As Collection
 Private pRecordsetsStructureArray() As TXSARecordset
 Private pRecordsetsStructureCount As Long
 
+' ==============================================================================
 ' ENGINE CONSTANTS
+' ==============================================================================
 
 Private Const XSA_SQL_ENGINE_VERSION As String = p_STR_ENGINE_NAME & " " & p_STR_VERSION & " Enterprise"
 
+' ==============================================================================
 ' RESOURCES MODULE-LEVEL PRIVATE STATE
+' ==============================================================================
 
 Private m_strSessionCipherKey As String
 
+' ==============================================================================
 ' UDT DEFINITION ZONE: RESOURCES private USER-DEFINED TYPES (SHARED ACROSS ALL CRUD COMPONENTS)
+' ==============================================================================
 
+' --------------------------------------------------------------------------
 ' Encapsulated Clause SQL Directives Contract
+' --------------------------------------------------------------------------
 Private Type TSqlClauses
      HasTop As Boolean
      TopCount As Long
@@ -429,7 +476,9 @@ Private Type TSqlTableRef
      IsResolved As Boolean
 End Type
 
+' ==============================================================================
 ' RESOURCES private SILENT ERROR HANDLER & CIPHER CONFIGURATION
+' ==============================================================================
 
 ' --- PRIVATE CLASS STATE VARIABLES (HIERARCHY COMPLIANT) ---
 ' 1. System Objects
@@ -445,19 +494,26 @@ Private m_booHasError As Boolean
 Private m_strCipherKey As String
 Private m_strResponseMsg As String
 ' 5. Strings & Numbers CUD
+'Private m_lngAffectedRows As Long ' x
 ' 6. Current CRUD operation
 Private m_EnTypeCrud As En_XSA_CRUD
 
+' ==============================================================================
 ' --- PRIVATE CLASS STATE VARIABLES (HIERARCHY COMPLIANT) ---
+' ==============================================================================
 
+'-------------------------------------------------------------------------------
 ' CORE ENGINE private INSERT VARIABLES
+'-------------------------------------------------------------------------------
 
 ' 1. Matrices / Variants
 Private m_vecTokensSet() As TSqlToken
 ' 2. Results
 Private m_lngAffectedRowsSet As Long
 
+'-------------------------------------------------------------------------------
 ' CORE ENGINE private SELECT VARIABLES
+'-------------------------------------------------------------------------------
 
 ' 1. System Objects
 Private m_rngDestTopLeft As Excel.Range
@@ -469,22 +525,30 @@ Private m_strOutputTableName As String
 ' 4. Results
 Private m_lngAffectedRowsGet As Long ' x
 
+'-------------------------------------------------------------------------------
 ' CORE ENGINE private UPDATE VARIABLES
+'-------------------------------------------------------------------------------
 
 ' 1. Matrices / Variants
 Private m_vecTokensUpd() As TSqlToken
 ' 2. Results
 Private m_lngAffectedRowsUpd As Long
 
+'-------------------------------------------------------------------------------
 ' CORE ENGINE private DELETE VARIABLES
+'-------------------------------------------------------------------------------
 
 ' 1. Matrices / Variants
 Private m_vecTokensDel() As TSqlToken
 ' 2. Results
 Private m_lngAffectedRowsDel As Long
+
+' ==============================================================================
+' CLASS INITIALIZATION & TERMINATION
+' ==============================================================================
+
 Private Sub Class_Initialize()
 
-     ' System & Compile-Time Scope
      #If Debugging Then
           Let m_booThisWorkBook = True
           Set m_wbkTarget = Application.ThisWorkbook
@@ -497,17 +561,14 @@ Private Sub Class_Initialize()
 
      Let pBooSilenceMode = False
      
-     ' Transactions
      Let m_booTxActive = False
      Let m_enTxMode = xsaTxModeDBMS
      Let m_lngTxSnapshotCount = 0&
      Let m_dicTxIndex = Empty
      Erase m_vecTxSnapshots
      
-     ' Zero forced encryption at startup (user-invoked SQL crypto only)
      Let m_strCipherKey = VBA.vbNullString
 
-     ' Hydrate in-memory SQL function catalog & implicit host session
      Call res_core__prc_init_function_catalog
      Call ses_core__prc_init_implicit_session
      Call ses_core__prc_purge_expired_sessions(Application.ThisWorkbook, pStrMsgResponse)
@@ -515,7 +576,6 @@ Private Sub Class_Initialize()
      Let pStrWorkbooksList = res_util__fnc_get_open_workbooks_list(pStrMsgResponse)
      Call reg_core__prc_init_exists_registry_tables(p_BooTableRegExists, p_BooTableRelExists, p_StrTableReg, p_StrTableRel, pStrMsgResponse)
 
-     ' Commons
      Set pColRecordsets = New VBA.Collection
 
      Erase m_vecTokens '!
@@ -527,11 +587,9 @@ Private Sub Class_Initialize()
      Let m_booHasError = False
      Let m_strResponseMsg = VBA.vbNullString
 
-     ' Get variables
      Set m_rngDestTopLeft = Nothing
      Let m_strOutputTableName = VBA.vbNullString
 
-     ' CRUD variables
      Let m_vecResultMatrix = Empty
 
 End Sub
@@ -540,13 +598,10 @@ Private Sub Class_Terminate()
 
      Dim strErr As String
 
-     ' Commons
      Call rst_mtd__resetcrud_xsa(xsaResetALL)
 
-     ' Release active session locks & DBMS RAM cache cleanly
      Call ses_mtd__fnc_close_session(strErr)
      
-     ' Transactions
      Let m_booTxActive = False
      Let m_lngTxSnapshotCount = 0&
      Let m_dicTxIndex = Empty
@@ -568,6 +623,11 @@ Private Sub Class_Terminate()
      Let m_vecResultMatrix = Empty
 
 End Sub
+
+' ==============================================================================
+' C. CLASS PROPERTIES
+'===============================================================================
+
 Public Property Get ActiveDB() As String
      Let ActiveDB = m_udtActiveDB.DbName
 End Property
@@ -575,6 +635,8 @@ End Property
 Public Property Get SessionToken() As String
      Let SessionToken = m_udtSession.SessionToken
 End Property
+
+
 Public Property Get Success() As Boolean
      Let Success = pBooSuccess
 End Property
@@ -624,44 +686,41 @@ Public Property Get Query(Optional ByVal lngIndex As Long = 0&) As String
 End Property
 
 Public Property Get QueriesListMessages() As String()
-     ' PROGRAM BODY ZONE --------------------------------------
      On Error GoTo EH
 
      Let QueriesListMessages = res_util__fnc_array_clone_to_typed_as_string_2D(pVecMessage)
      
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("QueriesListMessages" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Property
 
 Public Property Get QueriesListCorrect() As String()
-     ' PROGRAM BODY ZONE --------------------------------------
      On Error GoTo EH
 
      Let QueriesListCorrect = res_util__fnc_array_clone_to_typed_as_string_2D(pVecQueriesV)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("QueriesListCorrect" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Property
 
 Public Property Get QueriesListWrong() As String()
-     ' PROGRAM BODY ZONE --------------------------------------
      On Error GoTo EH
 
      Let QueriesListWrong = res_util__fnc_array_clone_to_typed_as_string_2D(pVecWrongQueries)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("QueriesListWrong" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Property
 
 Public Property Get QueriesList() As String()
-     ' PROGRAM BODY ZONE --------------------------------------
      On Error GoTo EH
 
      Let QueriesList = res_util__fnc_array_clone_to_typed_as_string_2D(pVecAllQueries)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("QueriesList" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Property
+
 Public Property Get CipherKey() As String
      Let CipherKey = m_strCipherKey
 End Property
@@ -680,6 +739,11 @@ End Property
 Public Property Get HasError() As Boolean
      Let HasError = m_booHasError
 End Property
+
+'-------------------------------------------------------------------------------
+' CRUD PROPERTIES
+'-------------------------------------------------------------------------------
+
 Public Property Get SilentMode() As Boolean
      Let SilentMode = pBooSilenceMode
 End Property
@@ -688,9 +752,15 @@ Public Property Let SilentMode(ByVal BooSilent As Boolean)
      Let pBooSilenceMode = BooSilent
      Let m_udtSession.SilenceMode = BooSilent
 End Property
+
+'-------------------------------------------------------------------------------
+' CRUD PROPERTIES
+'-------------------------------------------------------------------------------
+
 Public Property Get AffectedRowsSet() As Long
      Let AffectedRowsSet = m_lngAffectedRowsSet
 End Property
+
 Public Property Get GetRecordsets() As Collection
 
      Dim colClone As VBA.Collection
@@ -762,9 +832,11 @@ EH:
      Set xsaRst = Nothing
 
 End Property
+
 Public Property Get GetTRecordsets() As TXSARecordset()
      Let GetTRecordsets = pRecordsetsStructureArray
 End Property
+
 Public Property Get GetTRecordset(Optional ByVal TRecordsetIndex As Long = 0&) As TXSARecordset
 
      On Error GoTo EH
@@ -807,7 +879,6 @@ Public Property Get NewEnum() As IUnknown
 Attribute NewEnum.VB_UserMemId = -4
 Attribute NewEnum.VB_MemberFlags = "40"
 
-     ' PROGRAM BODY ZONE --------------------------------------
      On Error GoTo EH
 
      If pEnSelectType = xsaAsObject Then
@@ -816,46 +887,25 @@ Attribute NewEnum.VB_MemberFlags = "40"
      End If
 
 EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_show("NewEnum" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Property
+
 Public Property Get AffectedRowsUpd() As Long
      Let AffectedRowsUpd = m_lngAffectedRowsUpd
 End Property
+
 Public Property Get AffectedRowsDel() As Long
      Let AffectedRowsDel = m_lngAffectedRowsDel
 End Property
-Private Sub Debug_assert(ByVal Cond As Boolean, Optional Origin As String = VBA.vbNullString)
 
-     #If Debugging Then
-          Debug.Assert Cond
-          If Not Cond Then Debug.Print "Debugged from: " & Origin
-     #End If
-
-End Sub
-
-Private Sub Debug_print(ParamArray CPrintableData() As Variant)
-
-     #If Debugging Then
-          Debug.Print cFN & "-Debug_print: " & VBA.Join(CPrintableData, vbTab)
-     #End If
-
-End Sub
-
-Private Sub Debug_msgbox(ByVal DStrWhat As String)
-
-     #If Debugging Then
-          Call VBA.MsgBox(DStrWhat, vbInformation, Application.Name)
-     #End If
-
-End Sub
 Private Sub xsa_core__prc_error_raise(ByVal StrErrorSource As String, ByVal StrDescription As String)
      If Not VBA.Err.Number = 0 Then
           Let pStrErrorSource = pStrErrorSource & IIf(VBA.Len(pStrErrorSource) <= 0, VBA.vbNullString, VBA.vbNewLine & "-> ") & StrErrorSource
           Call VBA.Err.Raise(VBA.Err.Number, pStrErrorSource, StrDescription)
      End If
 End Sub
+
 Private Sub xsa_core__prc_error_show(ByVal StrErrorDescription, ByVal VbaIcon As VbMsgBoxStyle)
      If Not VBA.Err.Number = 0 Then
           Let pStrErrorSource = "Source:" & VBA.vbNewLine & cFN & VBA.vbNewLine & "-> " & pStrErrorSource & VBA.vbNewLine & VBA.vbNewLine & "Interface: " & StrErrorDescription
@@ -867,30 +917,28 @@ Private Sub xsa_core__prc_error_show(ByVal StrErrorDescription, ByVal VbaIcon As
           Let pStrErrorSource = VBA.vbNullString
      End If
 End Sub
-Private Sub xsa_core__prc_properties( _
-     ByVal LngQueriesAll As Long, _
-     ByVal LngQueriesOk As Long)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+'-------------------------------------------------------------------------------
+' ENGINE CORE PROPERTIES MANAGEMENT
+'-------------------------------------------------------------------------------
+
+Private Sub xsa_core__prc_properties(ByVal LngQueriesAll As Long, ByVal LngQueriesOk As Long)
+
      Const sFn As String = "xsa_core__prc_properties"
      Dim strFailSummary As String
      Dim lngIdx As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strFailSummary = VBA.vbNullString
      Let pLngCountSuccess = IIf(LngQueriesOk > 0&, LngQueriesOk, 0&)
      Let pLngQueriesCount = IIf(LngQueriesAll > 0&, LngQueriesAll, 0&)
      Let pLngCountFails = pLngQueriesCount - pLngCountSuccess
 
-     ' 1. Consolidate global batch outcome & build single ResponseMsg
      If pLngQueriesCount > 0& Then
           If pLngCountFails > 0& Then
                Let pBooSuccess = False
 
-               ' 1.1 Collect explicit statement error messages from pVecMessage
                If Not VBA.IsEmpty(pVecMessage) Then
                     For lngIdx = LBound(pVecMessage) To UBound(pVecMessage)
                          If VBA.LenB(VBA.Trim$(pVecMessage(lngIdx))) > 0& Then
@@ -918,14 +966,14 @@ Private Sub xsa_core__prc_properties( _
           Let pStrMsgResponse = "No query strings to process."
      End If
 
-     ' 2. Publish single consolidated status message to ResponseMsg property
      Let m_strResponseMsg = pStrMsgResponse
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Let strFailSummary = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub xsa_core__prc_properties_setting( _
      ByVal LngIndexQry As Long, _
      Optional ByVal StrQuery As String, _
@@ -933,7 +981,6 @@ Private Sub xsa_core__prc_properties_setting( _
      Optional ByVal BooNotExistResult As Boolean, _
      Optional ByVal BooSuccessOp As Boolean)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "xsa_core__prc_properties_setting"
      Dim vecQueriesOk As Variant
      Dim StrError As String
@@ -941,11 +988,9 @@ Private Sub xsa_core__prc_properties_setting( _
      Dim lngAll As Long
      Dim lngWng As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
      If LngIndexQry = -1& Then
-          ' Pre-loop batch validation failure
           If ((Not pVecMessage) = -1&) Then
                ReDim pVecMessage(0)
                ReDim pVecAllQueries(0)
@@ -956,7 +1001,6 @@ Private Sub xsa_core__prc_properties_setting( _
                Call xsa_core__prc_properties(1&, 0&)
           End If
      Else
-          ' Per-statement telemetry accumulation inside loop
           If ((Not pVecMessage) = -1&) Then
                Let lngAll = 0&
                Let lngWng = 0&
@@ -1005,29 +1049,30 @@ Private Sub xsa_core__prc_properties_setting( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
+' ==============================================================================
+' F. VENDORS
+' ==============================================================================
+
 Private Function cry_atom__fnc_asc_split( _
      ByVal StrText As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_atom__fnc_asc_split"
      Dim vecCodes() As Long
      Dim vecResult As Variant
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let vecResult = Empty
      Let lngLen = VBA.Len(StrText)
 
-     ' 1. Decompose each character into its ASCII code
      If lngLen > 0& Then
           ReDim vecCodes(0 To lngLen - 1&)
           For i = 1& To lngLen
@@ -1036,7 +1081,7 @@ Private Function cry_atom__fnc_asc_split( _
           Let vecResult = vecCodes
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let vecResult = Empty
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1044,41 +1089,36 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_atom__fnc_asc_split = vecResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Erase vecCodes
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_atom__fnc_random_number( _
      Optional ByVal LngMin As Long = 0&, _
      Optional ByVal LngMax As Long = 100&, _
      Optional ByRef StrError As String = vbNullString) As Long
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_atom__fnc_random_number"
      Dim lngLow As Long
      Dim lngHigh As Long
      Dim lngResult As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let lngResult = 0&
      Let lngLow = LngMin
      Let lngHigh = LngMax
 
-     ' 1. Normalize bounds if caller supplied inverted limits
      If lngLow > lngHigh Then
           Let lngLow = LngMax
           Let lngHigh = LngMin
      End If
 
-     ' 2. Seed PRNG and compute inclusive random Long
      Call VBA.Randomize
      Let lngResult = VBA.Int((lngHigh - lngLow + 1&) * VBA.Rnd + lngLow)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let lngResult = 0&
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1086,34 +1126,29 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_atom__fnc_random_number = lngResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_atom__fnc_random_word( _
      Optional ByVal LngWordLength As Long = 30&, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_atom__fnc_random_word"
      Dim strWord As String
      Dim lngCharCode As Long
      Dim lngCount As Long
      Dim booValidChar As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strWord = VBA.vbNullString
      Let lngCount = 0&
 
-     ' 1. Generate LngWordLength printable characters in ASCII [48..122]
      If LngWordLength > 0& Then
           Do While (lngCount < LngWordLength) And (VBA.LenB(StrError) = 0&)
                Let booValidChar = False
 
-               ' 2. Pick random ASCII code excluding quotes (34, 39) and backticks (96)
                Do While (Not booValidChar) And (VBA.LenB(StrError) = 0&)
                     Let lngCharCode = cry_atom__fnc_random_number(48&, 122&, StrError)
                     If (lngCharCode <> 96&) Then
@@ -1128,7 +1163,7 @@ Private Function cry_atom__fnc_random_word( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strWord = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1136,16 +1171,15 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_atom__fnc_random_word = strWord
 
-     ' CLEANUP ZONE ------------------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_atom__fnc_encode_string_a( _
      ByVal StrText As String, _
      Optional ByVal enMode As En_XSA_CRYPT_MODE = xsaCryptEncrypt, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_atom__fnc_encode_string_a"
      Dim strResult As String
      Dim strBlock3 As String
@@ -1156,17 +1190,14 @@ Private Function cry_atom__fnc_encode_string_a( _
      Dim j As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let lngLen = VBA.Len(StrText)
      Let booPass = True
 
      If lngLen > 0& Then
           If enMode = xsaCryptEncrypt Then
-               ' 1. Encode each character byte into 3 shifted ASCII chars (70..79)
                For i = 1& To lngLen
                     Let strBlock3 = VBA.Format$(VBA.Asc(VBA.Mid$(StrText, i, 1&)), "000")
                     For j = 1& To 3&
@@ -1176,7 +1207,6 @@ Private Function cry_atom__fnc_encode_string_a( _
                Next i
 
           ElseIf enMode = xsaCryptDecrypt Then
-               ' 2. Validate strict multiple-of-3 block length before decoding
                If (lngLen Mod 3&) <> 0& Then
                     Let booPass = False
                     Let StrError = sFn & ": Invalid Codec A payload length (must be multiple of 3)."
@@ -1212,7 +1242,7 @@ Private Function cry_atom__fnc_encode_string_a( _
 
      If Not booPass Then Let strResult = VBA.vbNullString
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1220,18 +1250,17 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_atom__fnc_encode_string_a = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strBlock3 = VBA.vbNullString
      Let strDigits = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_atom__fnc_encode_string_b( _
      ByVal StrText As String, _
      Optional ByVal enMode As En_XSA_CRYPT_MODE = xsaCryptEncrypt, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_atom__fnc_encode_string_b"
      Dim strResult As String
      Dim strBlock3 As String
@@ -1244,17 +1273,14 @@ Private Function cry_atom__fnc_encode_string_b( _
      Dim j As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let lngLen = VBA.Len(StrText)
      Let booPass = True
 
      If lngLen > 0& Then
           If enMode = xsaCryptEncrypt Then
-               ' 1. Encode each character byte into 3 randomized bucket chars [48..117]
                For i = 1& To lngLen
                     Let strBlock3 = VBA.Format$(VBA.Asc(VBA.Mid$(StrText, i, 1&)), "000")
                     For j = 1& To 3&
@@ -1269,7 +1295,6 @@ Private Function cry_atom__fnc_encode_string_b( _
                Next i
 
           ElseIf enMode = xsaCryptDecrypt Then
-               ' 2. Validate strict multiple-of-3 block length before decoding
                If (lngLen Mod 3&) <> 0& Then
                     Let booPass = False
                     Let StrError = sFn & ": Invalid Codec B payload length (must be multiple of 3)."
@@ -1305,7 +1330,7 @@ Private Function cry_atom__fnc_encode_string_b( _
 
      If Not booPass Then Let strResult = VBA.vbNullString
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1313,19 +1338,18 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_atom__fnc_encode_string_b = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strBlock3 = VBA.vbNullString
      Let strDigits = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_core__fnc_cipher_shift( _
      ByVal StrText As String, _
      ByVal strKey As String, _
      Optional ByVal enMode As En_XSA_CRYPT_MODE = xsaCryptEncrypt, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_core__fnc_cipher_shift"
      Dim vecTxtAsc As Variant
      Dim vecKeyAsc As Variant
@@ -1339,14 +1363,11 @@ Private Function cry_core__fnc_cipher_shift( _
      Dim j As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let booPass = True
 
-     ' 1. Validate non-empty inputs
      If (VBA.LenB(StrText) = 0&) Or (VBA.LenB(strKey) = 0&) Then
           Let booPass = False
           If VBA.LenB(strKey) = 0& Then
@@ -1354,7 +1375,6 @@ Private Function cry_core__fnc_cipher_shift( _
           End If
      End If
 
-     ' 2. Decompose text and key into ASCII code vectors
      If booPass Then
           Let vecTxtAsc = cry_atom__fnc_asc_split(StrText, StrError)
           If VBA.LenB(StrError) > 0& Or VBA.IsEmpty(vecTxtAsc) Then Let booPass = False
@@ -1365,7 +1385,6 @@ Private Function cry_core__fnc_cipher_shift( _
           If VBA.LenB(StrError) > 0& Or VBA.IsEmpty(vecKeyAsc) Then Let booPass = False
      End If
 
-     ' 3. Apply cyclic modular byte-shift [0..255]
      If booPass Then
           Let lngTxtLow = LBound(vecTxtAsc)
           Let lngTxtHigh = UBound(vecTxtAsc)
@@ -1385,7 +1404,7 @@ Private Function cry_core__fnc_cipher_shift( _
 
      If Not booPass Then Let strResult = VBA.vbNullString
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1393,33 +1412,29 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_core__fnc_cipher_shift = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let vecTxtAsc = Empty
      Let vecKeyAsc = Empty
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_core__fnc_encdec_static( _
      ByVal StrText As String, _
      ByVal strKey As String, _
      Optional ByVal enMode As En_XSA_CRYPT_MODE = xsaCryptEncrypt, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_core__fnc_encdec_static"
      Dim strShifted As String
      Dim strDecodedTransport As String
      Dim strResult As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let booPass = True
 
-     ' 1. Validate explicit non-empty key and non-empty text
      If VBA.LenB(strKey) = 0& Then
           Let booPass = False
           Let StrError = sFn & ": Explicit cipher key is required for STATIC mode."
@@ -1427,7 +1442,6 @@ Private Function cry_core__fnc_encdec_static( _
           Let booPass = False
      End If
 
-     ' 2. Execute symmetric Encrypt / Decrypt pipeline
      If booPass Then
           If enMode = xsaCryptEncrypt Then
                Let strShifted = cry_core__fnc_cipher_shift(StrText, strKey, xsaCryptEncrypt, StrError)
@@ -1451,7 +1465,7 @@ Private Function cry_core__fnc_encdec_static( _
 
      If Not booPass Then Let strResult = VBA.vbNullString
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1459,12 +1473,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_core__fnc_encdec_static = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strShifted = VBA.vbNullString
      Let strDecodedTransport = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_core__fnc_encdec_dynamic( _
      ByVal StrText As String, _
      Optional ByVal enMode As En_XSA_CRYPT_MODE = xsaCryptEncrypt, _
@@ -1473,7 +1487,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
      Optional ByVal StrOptKey As String = vbNullString, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_core__fnc_encdec_dynamic"
      Dim strResult As String
      Dim strKey As String
@@ -1488,10 +1501,8 @@ Private Function cry_core__fnc_encdec_dynamic( _
      Dim lngEncodedKeyChars As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let booPass = True
 
@@ -1499,7 +1510,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
 
      If booPass Then
           If enMode = xsaCryptEncrypt Then
-               ' 1. Resolve key (explicit override or random printable key)
                If VBA.LenB(StrOptKey) > 0& Then
                     Let strKey = StrOptKey
                Else
@@ -1516,7 +1526,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
                     End If
                End If
 
-               ' 2. Resolve effective placement (0 = Left, 1 = Right)
                If booPass Then
                     If EnKeyPos = xsaKeyRandom Then
                          Let lngEffPos = cry_atom__fnc_random_number(0&, 1&, StrError)
@@ -1528,7 +1537,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
                     If VBA.LenB(StrError) > 0& Then Let booPass = False
                End If
 
-               ' 3. Encrypt payload (Shift + Codec B) and encode key + 3-byte header (Codec A)
                If booPass Then
                     Let strShifted = cry_core__fnc_cipher_shift(StrText, strKey, xsaCryptEncrypt, StrError)
                     If VBA.LenB(StrError) > 0& Then Let booPass = False
@@ -1550,7 +1558,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
                     If VBA.LenB(StrError) > 0& Then Let booPass = False
                End If
 
-               ' 4. Assemble final self-contained packet: [Header(9 chars)] + [Key/Body]
                If booPass Then
                     If lngEffPos = 0& Then
                          Let strResult = strHeaderEncoded & strEncodedKey & strEncodedBody
@@ -1560,7 +1567,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
                End If
 
           ElseIf enMode = xsaCryptDecrypt Then
-               ' 5. Decode 9-char Codec A header (3 bytes: PosFlag1 + KeyLen2)
                If VBA.Len(StrText) < 15& Then
                     Let booPass = False
                     Let StrError = sFn & ": Corrupted or truncated dynamic packet."
@@ -1586,7 +1592,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
                     End If
                End If
 
-               ' 6. Split embedded key and body according to header placement flag
                If booPass Then
                     If lngEffPos = 0& Then
                          Let strEncodedKey = VBA.Left$(strBodyRaw, lngEncodedKeyChars)
@@ -1600,7 +1605,6 @@ Private Function cry_core__fnc_encdec_dynamic( _
                     If VBA.LenB(StrError) > 0& Then Let booPass = False
                End If
 
-               ' 7. Decode Codec B body and reverse modular byte-shift
                If booPass Then
                     Let strShifted = cry_atom__fnc_encode_string_b(strEncodedBody, xsaCryptDecrypt, StrError)
                     If VBA.LenB(StrError) > 0& Then Let booPass = False
@@ -1615,7 +1619,7 @@ Private Function cry_core__fnc_encdec_dynamic( _
 
      If Not booPass Then Let strResult = VBA.vbNullString
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1623,7 +1627,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_core__fnc_encdec_dynamic = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strKey = VBA.vbNullString
      Let strEncodedKey = VBA.vbNullString
      Let strShifted = VBA.vbNullString
@@ -1634,6 +1637,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function cry_mtd__fnc_chrtran_encdec( _
      ByVal strMode As String, _
      ByVal StrText As String, _
@@ -1643,7 +1647,6 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
      Optional ByVal LngKeyLen As Long = 12&, _
      Optional ByRef StrError As String = vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "cry_mtd__fnc_chrtran_encdec"
      Dim strCleanMode As String
      Dim strCleanType As String
@@ -1655,17 +1658,14 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
      Dim enPos As En_XSA_CRYPT_KEYPOS
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let booPass = True
      Let strCleanMode = VBA.UCase$(VBA.Trim$(strMode))
      Let strCleanType = VBA.UCase$(VBA.Trim$(StrType))
      Let strCleanPos = VBA.UCase$(VBA.Trim$(StrKeyPos))
 
-     ' 1. Resolve operation mode (ENC / DEC)
      Select Case strCleanMode
           Case "ENC", "ENCRYPT", "0"
                Let enMode = xsaCryptEncrypt
@@ -1676,7 +1676,6 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
                Let StrError = sFn & ": Invalid CHRTRAN mode '" & strMode & "'. Expected 'ENC' or 'DEC'."
      End Select
 
-     ' 2. Resolve effective key (explicit arg or optional session CipherKey)
      If booPass Then
           If VBA.LenB(strKey) > 0& Then
                Let strEffKey = strKey
@@ -1687,7 +1686,6 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
           End If
      End If
 
-     ' 3. Resolve cipher mode (DYNAMIC default if no key; STATIC if key supplied)
      If booPass Then
           If VBA.LenB(strCleanType) = 0& Then
                If VBA.LenB(strEffKey) > 0& Then
@@ -1708,7 +1706,6 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
           End If
      End If
 
-     ' 4. Resolve key placement for DYNAMIC mode
      If booPass And (enType = xsaCryptDynamic) Then
           Select Case strCleanPos
                Case "LEFT", "0"
@@ -1723,7 +1720,6 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
           End Select
      End If
 
-     ' 5. Dispatch to STATIC or DYNAMIC core engine
      If booPass Then
           If enType = xsaCryptStatic Then
                Let strResult = cry_core__fnc_encdec_static(StrText, strEffKey, enMode, StrError)
@@ -1732,7 +1728,7 @@ Private Function cry_mtd__fnc_chrtran_encdec( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -1740,7 +1736,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let cry_mtd__fnc_chrtran_encdec = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strCleanMode = VBA.vbNullString
      Let strCleanType = VBA.vbNullString
      Let strCleanPos = VBA.vbNullString
@@ -1748,16 +1743,18 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' ==============================================================================
+' G. RESOURCES
+' ==============================================================================
+
 Private Sub xsa_session__prc_set_cipherKey(ByVal StrSecretKey As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "xsa_session__prc_set_cipherKey"
      Dim strDefaultKey As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strDefaultKey = "VBA_SQL_KEY_2026"
      If VBA.Len(VBA.Trim$(StrSecretKey)) > 0 Then
           Let m_strSessionCipherKey = StrSecretKey
@@ -1765,57 +1762,54 @@ Private Sub xsa_session__prc_set_cipherKey(ByVal StrSecretKey As String)
           Let m_strSessionCipherKey = strDefaultKey
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strDefaultKey = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function xsa_session__fnc_get_cipherKey(ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "xsa_session__fnc_get_cipherKey"
      Dim strDefaultKey As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strDefaultKey = "VBA_SQL_KEY_2026"
      If VBA.Len(m_strSessionCipherKey) = 0 Then
           Let m_strSessionCipherKey = strDefaultKey
      End If
      Let xsa_session__fnc_get_cipherKey = m_strSessionCipherKey
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strDefaultKey = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' --------------------------------------------------------------------------------------
+' SECTION 1: RESOURCES FOR XSA LEXER
+' --------------------------------------------------------------------------------------
+
 Private Function res_atom__fnc_lexer_xsa_directives( _
      ByRef strCleanSql As String, _
      ByRef UdtOutDirectives As TXsaDirectives, _
      ByRef StrError As String, _
      Optional ByVal BooPreDetectedBulk As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_lexer_xsa_directives"
      Dim strQueryLocal As String
      Dim strRemovedSql As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let strQueryLocal = strCleanSql
      Let strRemovedSql = VBA.vbNullString
 
-     ' 0. Initialize TXsaDirectives contract with safe default values
      Let UdtOutDirectives.xsaIsBulk = BooPreDetectedBulk
      Let UdtOutDirectives.xsaNoMatrix = False
      Let UdtOutDirectives.xsaHasAI = False
@@ -1826,90 +1820,77 @@ Private Function res_atom__fnc_lexer_xsa_directives( _
      Let UdtOutDirectives.xsaHasVersion = False
      Let UdtOutDirectives.xsaOwnAppTable = False
 
-     ' 0.1 Validate non-empty SQL query string before scanning tokens
      If VBA.LenB(VBA.Trim$(strQueryLocal)) = 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & "[" & sFn & "] Empty SQL query string."
      End If
 
-     ' 1. Extract parameterized directives (parenthesized arguments first)
-     ' 1.1 Extract AI_FIELD(index | column_name) reference and presence flag
      If booPass Then
           Let UdtOutDirectives.xsaAIField = res_atom__fnc_lexer_xsa_get_ai_field_index(strQueryLocal, UdtOutDirectives.xsaHasAI, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 1.2 Extract AI_PRESERVE(TRUE | FALSE) boolean lock directive
      If booPass Then
           Let UdtOutDirectives.xsaAIPreserve = res_atom__fnc_lexer_xsa_get_ai_preserve(strQueryLocal, UdtOutDirectives.xsaHasAIPreserve, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 1.3 Extract OVERWRITE_FORMULAS_CELL(TRUE | FALSE) formula shield flag
      If booPass Then
           Let UdtOutDirectives.xsaOverwriteFormulas = res_atom__fnc_lexer_xsa_get_overwrite_formulas(strQueryLocal, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 2. Extract closed directives and simple flag tokens safely
-     ' 2.1 Detect VERSION() SQL expression without stripping it
      If booPass Then
           Let UdtOutDirectives.xsaHasVersion = res_atom__fnc_lexer_xsa_get_version(strQueryLocal, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 2.2 Detect BULK keyword only if caller has not already stripped it
      If booPass Then
           If Not BooPreDetectedBulk Then
                Let UdtOutDirectives.xsaIsBulk = res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word(strQueryLocal)
           End If
      End If
 
-     ' 2.3 Detect and strip NO_MATRIX directive for GET operations
      If booPass Then
           Let UdtOutDirectives.xsaNoMatrix = res_atom__fnc_lexer_xsa_get_flag_include_matrix(strQueryLocal, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 2.4 Detect and strip OWN_APP_TABLE directive (ThisWorkbook scope)
      If booPass Then
           Let UdtOutDirectives.xsaOwnAppTable = res_atom__fnc_lexer_xsa_get_flag_thisworkbook(strQueryLocal, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 2.5 Central executable-SQL cleanup for simple directives
-     ' Parameterized directives were removed by their atomic extractors.
-     ' This pass is a final DRY safety cleanup outside literals and brackets.
      If booPass Then
           Let booPass = res_util__fnc_remove_word_in_blocks(strQueryLocal, "BULK", strRemovedSql, StrError, False, False)
           If booPass Then Let strQueryLocal = VBA.Trim$(strRemovedSql)
      End If
+     
      If booPass Then
           Let booPass = res_util__fnc_remove_word_in_blocks(strQueryLocal, "NO_MATRIX", strRemovedSql, StrError, False, False)
           If booPass Then Let strQueryLocal = VBA.Trim$(strRemovedSql)
      End If
+     
      If booPass Then
           Let booPass = res_util__fnc_remove_word_in_blocks(strQueryLocal, "OWN_APP_TABLE", strRemovedSql, StrError, False, False)
           If booPass Then Let strQueryLocal = VBA.Trim$(strRemovedSql)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Capture unexpected runtime errors into silent accumulator
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & "[" & sFn & "] Error " & VBA.Err.Number & ": " & VBA.Err.Description
      End If
 
-     ' Commit sanitized SQL string only when lexical pass succeeded
      If booPass Then Let strCleanSql = VBA.Trim$(strQueryLocal)
      Let res_atom__fnc_lexer_xsa_directives = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strQueryLocal = VBA.vbNullString
      Let strRemovedSql = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_lexer_xsa_get_ai_field_index( _
      ByRef StrQuery As String, _
      ByRef BooHasAI As Boolean, _
@@ -1967,15 +1948,12 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_field_index( _
      Let booInQuote = False
      Let booFoundScan = False
 
-     ' 1. Mask single & double quoted literals via DRY infrastructure
      If booPass Then
           Let booPass = res_util__fnc_mask_literals(strQueryLocal, strMaskedScan, StrError)
      End If
 
-     ' 2. Neutralize bracketed identifiers ([...]) 1:1 in masked scan copy
      If booPass Then Let strBracketSafe = res_atom__fnc_neutralize_brackets_1to1(strMaskedScan, StrError)
 
-     ' 3. Locate standalone AI_FIELD( token in sanitized copy & capture ordinal index
      If booPass Then
           Let lngQueryLen = VBA.Len(strBracketSafe)
           Let lngScanIdx = 1&
@@ -1993,7 +1971,6 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_field_index( _
           Loop
      End If
 
-     ' 4. Map ordinal match back to strQueryLocal outside quotes/brackets
      If booFoundScan And (lngTargetMatchOrd > 0&) Then
           Let lngQueryLen = VBA.Len(strQueryLocal)
           Let lngScanIdx = 1&
@@ -2046,7 +2023,6 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_field_index( _
           Loop
      End If
 
-     ' 5. Extract, validate and strip AI_FIELD(...) directive
      If lngAIPos > 0& Then
           Let lngAICloseParenthesesPos = res_util__fnc_find_matching_close_paren( _
                strQueryLocal, lngAIPos + cTokLen - 1&, StrError)
@@ -2136,10 +2112,8 @@ EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_lexer_xsa_get_ai_preserve( _
-     ByRef StrQuery As String, _
-     ByRef BooHasAIPreserve As Boolean, _
-     ByRef StrError As String) As Boolean
+
+Private Function res_atom__fnc_lexer_xsa_get_ai_preserve(ByRef StrQuery As String, ByRef BooHasAIPreserve As Boolean, ByRef StrError As String) As Boolean
 
      Const sFn As String = "res_atom__fnc_lexer_xsa_get_ai_preserve"
      Const cToken As String = "AI_PRESERVE("
@@ -2191,15 +2165,12 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_preserve( _
      Let booInQuote = False
      Let booFoundScan = False
 
-     ' 1. Mask single & double quoted literals via DRY infrastructure
      If booPass Then
           Let booPass = res_util__fnc_mask_literals(strQueryLocal, strMaskedScan, StrError)
      End If
 
-     ' 2. Neutralize bracketed identifiers ([...]) 1:1 in masked scan copy
      If booPass Then Let strBracketSafe = res_atom__fnc_neutralize_brackets_1to1(strMaskedScan, StrError)
 
-     ' 3. Locate standalone AI_PRESERVE( token in sanitized copy & capture ordinal index
      If booPass Then
           Let lngQueryLen = VBA.Len(strBracketSafe)
           Let lngScanIdx = 1&
@@ -2217,7 +2188,6 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_preserve( _
           Loop
      End If
 
-     ' 4. Map ordinal match back to strQueryLocal outside quotes/brackets
      If booFoundScan And (lngTargetMatchOrd > 0&) Then
           Let lngQueryLen = VBA.Len(strQueryLocal)
           Let lngScanIdx = 1&
@@ -2270,7 +2240,6 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_preserve( _
           Loop
      End If
 
-     ' 5. Extract, validate boolean argument and strip AI_PRESERVE(...)
      If lngTokenPos > 0& Then
           Let lngCloseParenPos = res_util__fnc_find_matching_close_paren( _
                strQueryLocal, lngTokenPos + cTokLen - 1&, StrError)
@@ -2290,7 +2259,7 @@ Private Function res_atom__fnc_lexer_xsa_get_ai_preserve( _
                End If
 
                Select Case strArgVal
-                    Case "TRUE", "1", "YES", "SI", "SÔøΩ", "VERDADERO"
+                    Case "TRUE", "1", "YES", "SI", "SÕ", "VERDADERO"
                          Let booPreserveVal = True
                          Let BooHasAIPreserve = True
                     Case "FALSE", "0", "NO", "FALSO"
@@ -2358,11 +2327,9 @@ EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas( _
-     ByRef StrQuery As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas(ByRef StrQuery As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_lexer_xsa_get_overwrite_formulas"
      Const cToken As String = "OVERWRITE_FORMULAS_CELL("
      Const cWordKey As String = "OVERWRITE_FORMULAS_CELL"
@@ -2390,10 +2357,8 @@ Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas( _
      Dim booInBracket As Boolean
      Dim booInQuote As Boolean
      
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booOverwrite = False
      Let booFoundAny = False
      Let strQueryLocal = StrQuery
@@ -2406,20 +2371,16 @@ Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas( _
      Let booPass = (VBA.Len(strQueryLocal) >= cTokLen)
      Let booFoundScan = True
      
-     ' Iteratively locate and strip every standalone OVERWRITE_FORMULAS_CELL(...) outside quotes/brackets
      Do While booPass And booFoundScan
           Let booFoundScan = False
           Let lngTargetMatchOrd = 0&
           Let lngCurrentMatchOrd = 0&
           Let lngTokenPos = 0&
 
-          ' 1. Mask single & double quoted literals via DRY infrastructure
           Let booPass = res_util__fnc_mask_literals(strQueryLocal, strMaskedScan, StrError)
 
-          ' 2. Neutralize bracketed identifiers ([...]) 1:1 in masked scan copy
           If booPass Then Let strBracketSafe = res_atom__fnc_neutralize_brackets_1to1(strMaskedScan, StrError)
 
-          ' 3. Locate first standalone OVERWRITE_FORMULAS_CELL( in sanitized copy
           If booPass Then
                Let lngQueryLen = VBA.Len(strBracketSafe)
                Let lngScanIdx = 1&
@@ -2437,7 +2398,6 @@ Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas( _
                Loop
           End If
 
-          ' 4. Map ordinal match back to strQueryLocal outside quotes/brackets
           If booPass And booFoundScan And (lngTargetMatchOrd > 0&) Then
                Let lngQueryLen = VBA.Len(strQueryLocal)
                Let lngScanIdx = 1&
@@ -2490,7 +2450,6 @@ Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas( _
                Loop
           End If
 
-          ' 5. Evaluate first occurrence argument and strip matched directive cleanly
           If booPass And (lngTokenPos > 0&) Then
                Let lngCloseParenPos = res_util__fnc_find_matching_close_paren( _
                     strQueryLocal, lngTokenPos + cTokLen - 1&, StrError)
@@ -2560,7 +2519,7 @@ Private Function res_atom__fnc_lexer_xsa_get_overwrite_formulas( _
           End If
      Loop
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booOverwrite = False
           Let StrError = StrError & _
@@ -2572,7 +2531,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Let res_atom__fnc_lexer_xsa_get_overwrite_formulas = booOverwrite
      Let StrQuery = strQueryLocal
      
-     ' CLEANUP ZONE ------------------------------------------------
      Let strQueryLocal = VBA.vbNullString
      Let strMaskedScan = VBA.vbNullString
      Let strBracketSafe = VBA.vbNullString
@@ -2583,11 +2541,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
     
 End Function
-Private Function res_atom__fnc_lexer_xsa_get_version( _
-     ByRef strCleanSql As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_atom__fnc_lexer_xsa_get_version(ByRef strCleanSql As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_lexer_xsa_get_version"
      Const sToken As String = "VERSION()"
 
@@ -2596,10 +2552,8 @@ Private Function res_atom__fnc_lexer_xsa_get_version( _
      Dim lngLen As Long
      Dim lngScanIdx As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' 1. Mask literals and identifiers, then scan for standalone VERSION()
      Let strMaskedScan = VBA.vbNullString
      Let strBracketSafe = VBA.vbNullString
      Let lngLen = VBA.Len(strCleanSql)
@@ -2619,7 +2573,7 @@ Private Function res_atom__fnc_lexer_xsa_get_version( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let res_atom__fnc_lexer_xsa_get_version = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -2631,10 +2585,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word( _
-     ByRef StrQueryBulk As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word(ByRef StrQueryBulk As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word"
      Const C_STR_KEYWORD As String = "BULK"
      Const C_LNG_KW_LEN As Long = 4&
@@ -2658,10 +2611,8 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word( _
      Dim lngTargetMatchOrd As Long
      Dim lngCurrentMatchOrd As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strQueryLocal = VBA.Trim$(StrQueryBulk)
      Let strMaskedScan = VBA.vbNullString
      Let strBracketSafe = VBA.vbNullString
@@ -2680,15 +2631,12 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word( _
      Let lngTargetMatchOrd = 0&
      Let lngCurrentMatchOrd = 0&
 
-     ' 1. Mask single & double quoted literals via DRY infrastructure
      If booPass Then
           Let booPass = res_util__fnc_mask_literals(strQueryLocal, strMaskedScan, strErrDummy)
      End If
 
-     ' 2. Neutralize bracketed identifiers ([...]) 1:1 in masked scan copy
      If booPass Then Let strBracketSafe = res_atom__fnc_neutralize_brackets_1to1(strMaskedScan, strErrDummy)
 
-     ' 3. Locate standalone "BULK" token in sanitized copy & capture ordinal index
      If booPass Then
           Let lngLen = VBA.Len(strBracketSafe)
           Let lngIdx = 1&
@@ -2706,7 +2654,6 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word( _
           Loop
      End If
 
-     ' 4. Strip matched standalone "BULK" token from original query preserving literals
      If booSuccess And (lngTargetMatchOrd > 0&) Then
           Let lngLen = VBA.Len(strQueryLocal)
           Let lngIdx = 1&
@@ -2763,12 +2710,11 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let booSuccess = False
      Let StrQueryBulk = strQueryLocal
      Let res_atom__fnc_lexer_xsa_get_flag_check_for_bulk_word = booSuccess
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strQueryLocal = VBA.vbNullString
      Let strMaskedScan = VBA.vbNullString
      Let strBracketSafe = VBA.vbNullString
@@ -2781,11 +2727,11 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_lexer_xsa_get_flag_include_matrix( _
      ByRef StrQuery As String, _
      Optional ByRef StrError As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_lexer_xsa_get_flag_include_matrix"
      Const strArraySentence As String = "NO_MATRIX"
      Const cTokLen As Long = 9&
@@ -2808,10 +2754,8 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_include_matrix( _
      Dim lngTargetMatchOrd As Long
      Dim lngCurrentMatchOrd As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booNoArray = False
      Let strQueryLocal = VBA.Trim$(StrQuery)
      Let strMaskedScan = VBA.vbNullString
@@ -2829,15 +2773,12 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_include_matrix( _
      Let booInBracket = False
      Let booInQuote = False
 
-     ' 1. Mask single & double quoted literals via DRY infrastructure
      If booPass Then
           Let booPass = res_util__fnc_mask_literals(strQueryLocal, strMaskedScan, StrError)
      End If
 
-     ' 2. Neutralize bracketed identifiers ([...]) 1:1 in masked scan copy
      If booPass Then Let strBracketSafe = res_atom__fnc_neutralize_brackets_1to1(strMaskedScan, StrError)
 
-     ' 3. Locate standalone NO_MATRIX token in sanitized copy & capture ordinal index
      If booPass Then
           Let lngLen = VBA.Len(strBracketSafe)
           Let lngIdx = 1&
@@ -2855,7 +2796,6 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_include_matrix( _
           Loop
      End If
 
-     ' 4. Strip matched NO_MATRIX token from original query preserving literals
      If booNoArray And (lngTargetMatchOrd > 0&) Then
           Let lngLen = VBA.Len(strQueryLocal)
           Let lngIdx = 1&
@@ -2912,8 +2852,7 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_include_matrix( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Capture unexpected runtime errors into silent accumulator
+EH:
      If VBA.Err.Number <> 0& Then
           Let booNoArray = False
           Let StrError = StrError & _
@@ -2925,7 +2864,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Let StrQuery = strQueryLocal
      Let res_atom__fnc_lexer_xsa_get_flag_include_matrix = booNoArray
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strQueryLocal = VBA.vbNullString
      Let strMaskedScan = VBA.vbNullString
      Let strBracketSafe = VBA.vbNullString
@@ -2937,11 +2875,11 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_lexer_xsa_get_flag_thisworkbook( _
      ByRef StrQuery As String, _
      Optional ByRef StrError As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_lexer_xsa_get_flag_thisworkbook"
      Const strConstantClause As String = "OWN_APP_TABLE"
      Const cTokLen As Long = 13&
@@ -2964,10 +2902,8 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_thisworkbook( _
      Dim lngTargetMatchOrd As Long
      Dim lngCurrentMatchOrd As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booOwnTable = False
      Let strQueryLocal = StrQuery
      Let strMaskedScan = VBA.vbNullString
@@ -2985,15 +2921,12 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_thisworkbook( _
      Let booInBracket = False
      Let booInQuote = False
 
-     ' 1. Mask single & double quoted literals via DRY infrastructure
      If booPass Then
           Let booPass = res_util__fnc_mask_literals(strQueryLocal, strMaskedScan, StrError)
      End If
 
-     ' 2. Neutralize bracketed identifiers ([...]) 1:1 in masked scan copy
      If booPass Then Let strBracketSafe = res_atom__fnc_neutralize_brackets_1to1(strMaskedScan, StrError)
 
-     ' 3. Locate standalone OWN_APP_TABLE token in sanitized copy & capture ordinal index
      If booPass Then
           Let lngLen = VBA.Len(strBracketSafe)
           Let lngIdx = 1&
@@ -3011,7 +2944,6 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_thisworkbook( _
           Loop
      End If
 
-     ' 4. Strip matched OWN_APP_TABLE token from original query preserving literals
      If booOwnTable And (lngTargetMatchOrd > 0&) Then
           Let lngLen = VBA.Len(strQueryLocal)
           Let lngIdx = 1&
@@ -3068,8 +3000,7 @@ Private Function res_atom__fnc_lexer_xsa_get_flag_thisworkbook( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Capture unexpected runtime errors into silent accumulator
+EH:
      If VBA.Err.Number <> 0& Then
           Let booOwnTable = False
           Let StrError = StrError & _
@@ -3081,7 +3012,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Let StrQuery = strQueryLocal
      Let res_atom__fnc_lexer_xsa_get_flag_thisworkbook = booOwnTable
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strQueryLocal = VBA.vbNullString
      Let strMaskedScan = VBA.vbNullString
      Let strBracketSafe = VBA.vbNullString
@@ -3093,6 +3023,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_eval_crypto_or_sys_fn( _
      ByVal StrFnName As String, _
      ByRef colArgs As VBA.Collection, _
@@ -3101,7 +3032,6 @@ Private Function res_atom__fnc_eval_crypto_or_sys_fn( _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_eval_crypto_or_sys_fn"
      Dim varRes As Variant
      Dim varMode As Variant
@@ -3111,7 +3041,6 @@ Private Function res_atom__fnc_eval_crypto_or_sys_fn( _
      Dim strPosArg As String
      Dim lngLenArg As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let varRes = Null
@@ -3157,7 +3086,7 @@ Private Function res_atom__fnc_eval_crypto_or_sys_fn( _
                End If
      End Select
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let varRes = Null
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -3167,6 +3096,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_build_column_rules( _
      ByRef TargetTable As Excel.ListObject, _
      ByVal BooOverwriteFormulas As Boolean, _
@@ -3177,7 +3107,6 @@ Private Function res_atom__fnc_build_column_rules( _
      Optional ByVal LngAIMaxVal As Long = 0&, _
      Optional ByVal vecColMap As Variant = Empty) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_build_column_rules"
      Dim rngColData As Excel.Range
      Dim varColMask As Variant
@@ -3190,10 +3119,8 @@ Private Function res_atom__fnc_build_column_rules( _
      Dim booHasColMap As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set rngColData = Nothing
      Set ColOutRules = New VBA.Collection
      Let varColMask = Empty
@@ -3207,7 +3134,6 @@ Private Function res_atom__fnc_build_column_rules( _
                          "[" & sFn & "] TargetTable reference is Nothing."
      End If
 
-     ' 1. Determine logical iteration bounds (full table vs projected VecColMap)
      If booPass Then
           If (Not VBA.IsEmpty(vecColMap)) And VBA.IsArray(vecColMap) Then
                Let booHasColMap = True
@@ -3217,7 +3143,6 @@ Private Function res_atom__fnc_build_column_rules( _
           End If
      End If
 
-     ' 2. Iterate logical columns of target matrix and resolve physical table rules
      If booPass Then
           If Not TargetTable.DataBodyRange Is Nothing Then
                Let lngLastRow = TargetTable.DataBodyRange.Rows.Count
@@ -3238,6 +3163,7 @@ Private Function res_atom__fnc_build_column_rules( _
                                    "[" & sFn & "] Mapped physical column index (" & VBA.CStr(lngPhysColIdx) & ") out of table bounds."
                     Let lngLogicalIdx = lngLogicalUb ' Exit For
                Else
+                    ' Case A: Physical column is the resolved AI_FIELD
                     If (LngAIColIndex > 0&) And (lngPhysColIdx = LngAIColIndex) Then
                          If BooIsInsertMode Then
                               Call ColOutRules.Add(Array(lngLogicalIdx, "AI", LngAIMaxVal))
@@ -3247,6 +3173,7 @@ Private Function res_atom__fnc_build_column_rules( _
                               Call ColOutRules.Add(Array(lngLogicalIdx, "AI_PRESERVE", varAIResident))
                          End If
 
+                    ' Case B: Regular or calculated column -> apply formula shield if not overridden
                     ElseIf (Not BooOverwriteFormulas) And (lngLastRow > 0&) Then
                          Set rngColData = TargetTable.DataBodyRange.Columns(lngPhysColIdx)
 
@@ -3269,7 +3196,7 @@ Private Function res_atom__fnc_build_column_rules( _
           Next lngLogicalIdx
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -3283,6 +3210,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_xsa_set_bulk_column_values( _
      ByRef VecBulkDataMatrix As Variant, _
      ByRef ColColumnRules As VBA.Collection, _
@@ -3290,7 +3218,6 @@ Private Function res_atom__fnc_xsa_set_bulk_column_values( _
      ByRef StrError As String, _
      Optional ByVal LngColOffset As Long = 0&) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_xsa_set_bulk_column_values"
      Dim varRule As Variant
      Dim varMaskPayload As Variant
@@ -3304,10 +3231,8 @@ Private Function res_atom__fnc_xsa_set_bulk_column_values( _
      Dim lngCurrentId As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let BooOutHasFormulas = False
 
@@ -3321,7 +3246,6 @@ Private Function res_atom__fnc_xsa_set_bulk_column_values( _
                          "[" & sFn & "] ColColumnRules collection is Nothing."
      End If
 
-     ' 1. Enforce strict 1-based 2D matrix standard
      If booPass Then
           If (LBound(VecBulkDataMatrix, 1&) <> 1&) Or (LBound(VecBulkDataMatrix, 2&) <> 1&) Then
                Let booPass = False
@@ -3334,7 +3258,6 @@ Private Function res_atom__fnc_xsa_set_bulk_column_values( _
           End If
      End If
 
-     ' 2. Iterate through column rules and apply directly in RAM
      If booPass And (ColColumnRules.Count > 0&) Then
           For Each varRule In ColColumnRules
                Let lngTargetCol = VBA.CLng(varRule(0&))
@@ -3422,7 +3345,7 @@ Private Function res_atom__fnc_xsa_set_bulk_column_values( _
           Next varRule
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -3434,13 +3357,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_map_list_object_columns( _
      ByVal lstTarget As Excel.ListObject, _
      ByVal colColNames As VBA.Collection, _
      ByRef vecOutColMap() As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_map_list_object_columns"
      Dim vecSeenIdx As Variant
      Dim strColClean As String
@@ -3452,10 +3375,8 @@ Private Function res_atom__fnc_map_list_object_columns( _
      Dim i As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Erase vecOutColMap
      Let lngTotCols = lstTarget.ListColumns.Count
@@ -3500,21 +3421,20 @@ Private Function res_atom__fnc_map_list_object_columns( _
 
      Let res_atom__fnc_map_list_object_columns = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecSeenIdx = Empty
      Let strColClean = VBA.vbNullString
      Let strHdrName = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_split_sql_blocks( _
      ByVal StrSource As String, _
      ByRef VecOutBlocks() As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_split_sql_blocks"
      Dim strChar As String
      Dim strNextChar As String
@@ -3526,10 +3446,8 @@ Private Function res_atom__fnc_split_sql_blocks( _
      Dim booInQuote As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let StrError = VBA.vbNullString
      Erase VecOutBlocks
@@ -3548,7 +3466,6 @@ Private Function res_atom__fnc_split_sql_blocks( _
 
                If booInQuote Then
                     If strChar = strQuoteChar Then
-                         ' Check for escaped quote ('' or "")
                          If lngPos < lngLen Then
                               Let strNextChar = VBA.Mid$(StrSource, lngPos + 1&, 1&)
                          Else
@@ -3576,27 +3493,24 @@ Private Function res_atom__fnc_split_sql_blocks( _
                End If
           Next lngPos
 
-          ' Capture trailing block
           ReDim Preserve VecOutBlocks(0& To lngBlockIdx)
           Let VecOutBlocks(lngBlockIdx) = VBA.Mid$(StrSource, lngStartPos, lngLen - lngStartPos + 1&)
      End If
 
      Let res_atom__fnc_split_sql_blocks = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' Nothing to release
-
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function res_atom__fnc_validate_sql_syntax( _
      ByVal strSql As String, _
      ByRef StrErrorMsg As String, _
      ByVal EnuCrud As En_XSA_CRUD, _
      Optional ByVal BooIsBulkQuery As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ---------------------------------------------
      Const sFn As String = "res_atom__fnc_validate_sql_syntax"
      Const C_STR_SPACE As String = " "
      Const C_STR_LPAREN As String = "("
@@ -3620,10 +3534,8 @@ Private Function res_atom__fnc_validate_sql_syntax( _
      Dim lngLen As Long
      Dim lngScanIdx As Long
 
-     ' PROGRAM BODY ZONE ------------------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE ----------------------------------------------
      Let booIsValid = False
      Let StrErrorMsg = VBA.vbNullString
      Let strNormalizedSql = VBA.vbNullString
@@ -3638,15 +3550,12 @@ Private Function res_atom__fnc_validate_sql_syntax( _
      Let lngLen = 0&
      Let lngScanIdx = 0&
 
-     ' 1. STAGE 0 LEXICAL SANITATION PIPELINE (Comments, Literals, Security, Balance)
      Let booIsValid = res_util__fnc_prepare_sql_pipeline(strSql, strNormalizedSql, StrErrorMsg)
 
-     ' 2. ATOMIC CTE (WITH ...) EXTRACTION & RECURSIVE VALIDATION
      If booIsValid Then
           Let booIsValid = res_atom__fnc_validate_cte_block(strNormalizedSql, strRootSql, StrErrorMsg)
      End If
 
-     ' 3. ROOT DML/DQL VERB IDENTIFICATION (Word-Boundary Safe)
      If booIsValid Then
           Let strRootSql = VBA.Trim$(strRootSql)
           Let lngLen = VBA.Len(strRootSql)
@@ -3677,7 +3586,6 @@ Private Function res_atom__fnc_validate_sql_syntax( _
           End If
      End If
 
-     ' 4. STRICT EnuCrud CONGRUENCE & ATOMIC CRUD VALIDATOR DISPATCH
      If booIsValid Then
           Select Case EnuCrud
                Case xsaSETQ
@@ -3722,24 +3630,23 @@ Private Function res_atom__fnc_validate_sql_syntax( _
           End Select
      End If
 
-EH:  ' CLEANUP ZONE -----------------------------------------------------------
+EH:
      Let strNormalizedSql = VBA.vbNullString
      Let strRootSql = VBA.vbNullString
      Let strRootVerb = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
      Let strSubError = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE ----------------------------------------------------
      Let res_atom__fnc_validate_sql_syntax = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_validate_cte_block( _
      ByVal strNormalizedSql As String, _
      ByRef strRootQueryOut As String, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_validate_cte_block"
      Const C_STR_SPACE As String = " "
      Const C_STR_COMMA As String = ","
@@ -3771,10 +3678,8 @@ Private Function res_atom__fnc_validate_cte_block( _
      Dim lngParenDepth As Long
      Dim lngSubEnd As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsValid = True
      Let booHasWith = False
      Let booCteLoopActive = False
@@ -3794,7 +3699,6 @@ Private Function res_atom__fnc_validate_cte_block( _
      Let lngParenDepth = 0&
      Let lngSubEnd = 0&
 
-     ' 1. CHECK IF QUERY STARTS WITH THE 'WITH' KEYWORD
      If lngLen >= 4& Then
           If VBA.StrComp(VBA.Left$(strWorking, 4&), C_STR_KW_WITH, vbTextCompare) = 0& Then
                If lngLen = 4& Then
@@ -3806,11 +3710,9 @@ Private Function res_atom__fnc_validate_cte_block( _
           End If
      End If
 
-     ' 2. EXTRACT AND VALIDATE EACH CTE DEFINITION IN CASCADE
      If booIsValid And booHasWith Then
           Let strWorking = VBA.Trim$(VBA.Mid$(strWorking, 6&))
 
-          ' Optional RECURSIVE modifier
           If (VBA.Len(strWorking) >= 10&) And _
              (VBA.StrComp(VBA.Left$(strWorking, 10&), C_STR_KW_RECURSIVE & C_STR_SPACE, vbTextCompare) = 0&) Then
                Let strWorking = VBA.Trim$(VBA.Mid$(strWorking, 11&))
@@ -3824,7 +3726,6 @@ Private Function res_atom__fnc_validate_cte_block( _
           End If
 
           Do While booCteLoopActive And booIsValid
-               ' 2.1 Scan CTE identifier
                Let lngLen = VBA.Len(strWorking)
                Let lngIdx = 1&
                Let booInBracket = False
@@ -3873,7 +3774,6 @@ Private Function res_atom__fnc_validate_cte_block( _
                     Let strDeclaredList = strDeclaredList & strCteUpper & C_STR_PIPE
                End If
 
-               ' 2.2 Optional explicit CTE column list: cte_name(col1, col2)
                If booIsValid And (VBA.Left$(strWorking, 1&) = C_STR_LPAREN) Then
                     Let lngLen = VBA.Len(strWorking)
                     Let lngParenDepth = 0&
@@ -3910,7 +3810,6 @@ Private Function res_atom__fnc_validate_cte_block( _
                     End If
                End If
 
-               ' 2.3 Verify mandatory 'AS' keyword followed by '('
                If booIsValid Then
                     If (VBA.Len(strWorking) < 3&) Or _
                        (VBA.StrComp(VBA.Left$(strWorking, 2&), C_STR_KW_AS, vbTextCompare) <> 0&) Then
@@ -3925,7 +3824,6 @@ Private Function res_atom__fnc_validate_cte_block( _
                     End If
                End If
 
-               ' 2.4 Locate matching closing ')' for CTE subquery body
                If booIsValid Then
                     Let lngLen = VBA.Len(strWorking)
                     Let lngParenDepth = 0&
@@ -3960,7 +3858,6 @@ Private Function res_atom__fnc_validate_cte_block( _
                     End If
                End If
 
-               ' 2.5 Recursively validate CTE SELECT query via select_syntax
                If booIsValid Then
                     Let strCteSubquery = VBA.Trim$(VBA.Mid$(strWorking, 2&, lngSubEnd - 2&))
                     If Not res_atom__fnc_validate_select_syntax(strCteSubquery, StrErrorMsg) Then
@@ -3969,7 +3866,6 @@ Private Function res_atom__fnc_validate_cte_block( _
                     End If
                End If
 
-               ' 2.6 Advance to next comma-separated CTE or exit to root statement
                If booIsValid Then
                     Let strWorking = VBA.Trim$(VBA.Mid$(strWorking, lngSubEnd + 1&))
                     If VBA.Len(strWorking) = 0& Then
@@ -3994,7 +3890,7 @@ Private Function res_atom__fnc_validate_cte_block( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strWorking = VBA.vbNullString
      Let strCteName = VBA.vbNullString
      Let strCteUpper = VBA.vbNullString
@@ -4003,16 +3899,16 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strChar = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_atom__fnc_validate_cte_block = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function res_atom__fnc_validate_insert_syntax( _
      ByVal StrQuery As String, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_validate_insert_syntax"
 
      Dim cleanQuery As String
@@ -4033,7 +3929,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
      Dim selectBody As String
      Dim projectionBody As String
 
-     ' 5. Booleans & Numbers
      Dim inSingleQuote As Boolean
      Dim inBracket As Boolean
      Dim inBlockComment As Boolean
@@ -4058,10 +3953,8 @@ Private Function res_atom__fnc_validate_insert_syntax( _
      Dim j As Long
      Dim n As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let res_atom__fnc_validate_insert_syntax = False
 
      Let cleanQuery = VBA.Trim$(StrQuery)
@@ -4109,7 +4002,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Exit Function
      End If
 
-     ' STEP 1: STRIP SQL COMMENTS (-- and /* */) OUTSIDE QUOTES & BRACKETS
      Let n = VBA.Len(cleanQuery)
      Let i = 1&
 
@@ -4190,7 +4082,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Exit Function
      End If
 
-     ' STEP 2: MASK LITERALS & RUN GLOBAL SECURITY
      If Not res_util__fnc_mask_literals(strippedQuery, maskedQuery, StrErrorMsg) Then
          Exit Function
      End If
@@ -4199,7 +4090,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Exit Function
      End If
 
-     ' STEP 3: NORMALIZE WHITESPACE & STRIP TRAILING SEMICOLON
      Let normQuery = maskedQuery
      Let normQuery = VBA.Replace(normQuery, VBA.vbCrLf, " ")
      Let normQuery = VBA.Replace(normQuery, VBA.vbCr, " ")
@@ -4215,7 +4105,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Let normQuery = VBA.Trim$(VBA.Left$(normQuery, VBA.Len(normQuery) - 1&))
      End If
 
-     ' STEP 4: VALIDATE GLOBAL BALANCED DELIMITERS () AND []
      Let parenDepth = 0&
      Let bracketDepth = 0&
      For i = 1& To VBA.Len(normQuery)
@@ -4248,7 +4137,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Exit Function
      End If
 
-     ' STEP 5: MANDATORY KEYWORDS: INSERT & INTO
      If VBA.Len(normQuery) < 6& Or VBA.StrComp(VBA.Left$(normQuery, 6&), "INSERT", vbTextCompare) <> 0& Then
          Let StrErrorMsg = "Syntax Error: INSERT query must strictly start with the INSERT keyword."
          Exit Function
@@ -4281,8 +4169,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Let cursorPos = cursorPos + 1&
      Loop
 
-     ' STEP 6: TARGET TABLE PASS-THROUGH
-     ' Locate where column list '(', VALUES, SELECT, or WITH begins at depth 0
      If cursorPos > VBA.Len(normQuery) Then
          Let StrErrorMsg = "Syntax Error: Missing target table identifier after INTO."
          Exit Function
@@ -4354,7 +4240,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
 
      Let cursorPos = targetEndPos
 
-     ' STEP 7: OPTIONAL EXPLICIT COLUMN LIST: (col1, col2, ...)
      Let hasColList = False
      Let ColCount = 0&
 
@@ -4411,7 +4296,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          End If
      End If
 
-     ' STEP 8: MANDATORY DATA SOURCE CLAUSE: VALUES | SELECT | WITH (CTE)
      If cursorPos > VBA.Len(normQuery) Then
          Let StrErrorMsg = "Syntax Error: Incomplete INSERT statement; expected VALUES, SELECT, or WITH."
          Exit Function
@@ -4460,7 +4344,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Exit Function
      End If
 
-     ' STEP 9: VALIDATE VALUES CLAUSE (Single-row & Multi-row Batch Tuples)
      If sourceKeyword = "VALUES" Then
          Let tupleStart = 1&
          Let rowIndex = 0&
@@ -4547,9 +4430,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Exit Function
      End If
 
-     ' STEP 10: VALIDATE WITH (CTE) + SELECT OR DIRECT SELECT CLAUSE
-     '          Delegates full SELECT validation (JOIN, TOP, DISTINCT, UNION,
-     '          Window) to res_atom__fnc_validate_select_syntax
      Let rawSelectQuery = VBA.Trim$(VBA.Mid$(strippedQuery, _
           res_util__fnc_find_keyword_top_level(strippedQuery, sourceKeyword, 1&, subSelectErr)))
      If VBA.Right$(rawSelectQuery, 1&) = ";" Then
@@ -4561,7 +4441,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
           Exit Function
      End If
 
-     ' 10.1 Extract root SELECT body to verify target column count vs projection count
      If sourceKeyword = "WITH" Then
          Let selectKwPos = 0&
          Let parenDepth = 0&
@@ -4590,7 +4469,6 @@ Private Function res_atom__fnc_validate_insert_syntax( _
          Let selectBody = sourceBody
      End If
 
-     ' 10.2 Strip optional DISTINCT and TOP N modifiers before counting projection items
      If VBA.StrComp(VBA.Left$(selectBody, 9&), "DISTINCT ", vbTextCompare) = 0& Then
           Let selectBody = VBA.Trim$(VBA.Mid$(selectBody, 10&))
      End If
@@ -4633,16 +4511,16 @@ Private Function res_atom__fnc_validate_insert_syntax( _
      Let res_atom__fnc_validate_insert_syntax = True
      Exit Function
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Let res_atom__fnc_validate_insert_syntax = False
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_validate_select_syntax( _
      ByVal StrQuery As String, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_validate_select_syntax"
      Const C_STR_SPACE As String = " "
      Const C_STR_COMMA As String = ","
@@ -4730,34 +4608,28 @@ Private Function res_atom__fnc_validate_select_syntax( _
      Dim lngSubEnd As Long
      Dim lngActiveSection As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsValid = False
      Let StrErrorMsg = VBA.vbNullString
      Let strCleanQuery = VBA.Trim$(StrQuery)
      Let lngLen = VBA.Len(strCleanQuery)
 
-     ' 0. INITIAL NON-EMPTY CHECK
      If lngLen = 0& Then
           Let StrErrorMsg = "Security Error: Query string is empty."
      Else
           Let booIsValid = True
      End If
 
-     ' 1. MASK LITERALS (Protects strings as __STR_n__ tokens, enums, commas, quotes)
      If booIsValid Then
           Let booIsValid = res_util__fnc_mask_literals(strCleanQuery, strMaskedQuery, StrErrorMsg)
      End If
 
-     ' 2. GLOBAL SECURITY & ARTIFACT SANITIZATION
      If booIsValid Then
           Let booIsValid = res_util__fnc_validate_global_security(strMaskedQuery, StrErrorMsg)
           Let strWorkingSql = VBA.Trim$(strMaskedQuery)
      End If
 
-     ' 3. STRUCTURAL DELIMITER BALANCE CHECK (Parentheses, Brackets, Single Quotes)
      If booIsValid Then
           Let lngLen = VBA.Len(strWorkingSql)
           Let lngParenDepth = 0&
@@ -4809,7 +4681,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
           Let StrErrorMsg = "Syntax Error: Unbalanced parentheses in query."
      End If
 
-     ' 4. COMMON TABLE EXPRESSIONS (CTE: WITH name AS (...), ...) EXTRACTION & VALIDATION
      If booIsValid And (VBA.StrComp(VBA.Left$(strWorkingSql, 4&), C_STR_KW_WITH, vbTextCompare) = 0&) Then
           If VBA.Len(strWorkingSql) <= 5& Then
                Let booIsValid = False
@@ -4824,7 +4695,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                Let booCteLoopActive = True
 
                Do While booCteLoopActive And booIsValid
-                    ' 4.1 Extract CTE identifier before AS
                     Let lngLen = VBA.Len(strWorkingSql)
                     Let lngIdx = 1&
                     Let booInBracket = False
@@ -4856,7 +4726,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                          Let StrErrorMsg = "Syntax Error: Expected AS keyword after CTE '" & strCteName & "'."
                     End If
 
-                    ' 4.2 Locate opening '(' of CTE subquery
                     If booIsValid Then
                          Let strWorkingSql = VBA.Trim$(VBA.Mid$(strWorkingSql, 3&))
                          If VBA.Left$(strWorkingSql, 1&) <> C_STR_LPAREN Then
@@ -4865,7 +4734,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                          End If
                     End If
 
-                    ' 4.3 Find matching closing ')' of CTE subquery
                     If booIsValid Then
                          Let lngLen = VBA.Len(strWorkingSql)
                          Let lngParenDepth = 0&
@@ -4903,7 +4771,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                          End If
                     End If
 
-                    ' 4.4 Recursively validate CTE subquery & advance to next CTE or main SELECT
                     If booIsValid Then
                          Let strCteSubquery = VBA.Trim$(VBA.Mid$(strWorkingSql, 2&, lngSubEnd - 2&))
                          If Not res_atom__fnc_validate_select_syntax(strCteSubquery, StrErrorMsg) Then
@@ -4928,7 +4795,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
           End If
      End If
 
-     ' 5. SPLIT TOP-LEVEL SET OPERATIONS (UNION / UNION ALL) INTO ATOMIC SELECT BRANCHES
      If booIsValid Then
           Let lngLen = VBA.Len(strWorkingSql)
           Let lngParenDepth = 0&
@@ -5004,7 +4870,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
           End If
      End If
 
-     ' 6. VALIDATE EACH ATOMIC SELECT BRANCH & CANONICAL CLAUSE ORDER
      If booIsValid Then
           Let lngBranchIdx = 1&
 
@@ -5012,7 +4877,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                Let strCurrentBranch = VBA.Trim$(arrBranches(lngBranchIdx))
                Let lngLen = VBA.Len(strCurrentBranch)
 
-               ' 6.1 Verify branch strictly starts with SELECT keyword + delimiter
                If lngLen < 8& Then
                     Let booIsValid = False
                     Let StrErrorMsg = "Syntax Error: Incomplete SELECT statement."
@@ -5027,7 +4891,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     End If
                End If
 
-               ' 6.2 Top-level clause scanner (SELECT -> FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY -> LIMIT)
                If booIsValid Then
                     Let lngFromPos = 0&
                     Let lngWherePos = 0&
@@ -5158,7 +5021,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     Let StrErrorMsg = "Syntax Error: Unclosed CASE expression missing END keyword."
                End If
 
-               ' 6.3 Inter-clause dependency checks
                If booIsValid Then
                     Let booHasFrom = (lngFromPos > 0&)
                     Let booHasWhere = (lngWherePos > 0&)
@@ -5176,7 +5038,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     End If
                End If
 
-               ' 6.4 Validate SELECT Projection Clause
                If booIsValid Then
                     Let lngClauseEnd = lngLen + 1&
                     If booHasLimit And (lngLimitPos < lngClauseEnd) Then Let lngClauseEnd = lngLimitPos
@@ -5253,7 +5114,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     Loop
                End If
 
-               ' 6.5 Validate FROM Clause (Excel ListObjects, Subqueries, and JOINs)
                If booIsValid And booHasFrom Then
                     Let lngClauseStart = lngFromPos + 4&
                     Let lngClauseEnd = lngLen + 1&
@@ -5273,7 +5133,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     End If
                End If
 
-               ' 6.5a Derived subquery vs Excel ListObject source check
                If booIsValid And booHasFrom Then
                     If VBA.Left$(strFromBody, 1&) = C_STR_LPAREN Then
                          Let lngParenDepth = 0&
@@ -5355,7 +5214,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     End If
                End If
 
-               ' 6.5b Validate JOIN clauses and ON predicates inside FROM body
                If booIsValid And booHasFrom Then
                     Let lngIdx = 1&
                     Let lngParenDepth = 0&
@@ -5436,7 +5294,6 @@ Private Function res_atom__fnc_validate_select_syntax( _
                     Let StrErrorMsg = "Syntax Error: JOIN clause missing mandatory ON predicate."
                End If
 
-               ' 6.6 Validate Optional Clauses Non-Emptiness
                If booIsValid And booHasWhere Then
                     Let lngClauseStart = lngWherePos + 5&
                     Let lngClauseEnd = lngLen + 1&
@@ -5525,17 +5382,18 @@ Private Function res_atom__fnc_validate_select_syntax( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+
+EH:
      Let res_atom__fnc_validate_select_syntax = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_validate_update_syntax( _
      ByVal StrQuery As String, _
      ByRef StrErrorMsg As String, _
      Optional ByVal BooIsBulkQuery As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_validate_update_syntax"
      Const C_STR_SPACE As String = " "
      Const C_STR_COMMA As String = ","
@@ -5604,10 +5462,8 @@ Private Function res_atom__fnc_validate_update_syntax( _
      Dim lngSubStart As Long
      Dim lngSubEnd As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsValid = False
      Let booIsBulk = BooIsBulkQuery 'False
      Let StrErrorMsg = VBA.vbNullString
@@ -5631,14 +5487,12 @@ Private Function res_atom__fnc_validate_update_syntax( _
      Let strSubError = VBA.vbNullString
      Let lngLen = VBA.Len(strWorkingSql)
 
-     ' 0. INITIAL NON-EMPTY GUARD
      If lngLen = 0& Then
           Let StrErrorMsg = "Security Error: UPDATE query string is empty."
      Else
           Let booIsValid = True
      End If
 
-     ' 1. MANDATORY UPDATE KEYWORD & OPTIONAL BULK MODIFIER
      If booIsValid Then
           If lngLen < 8& Then
                Let booIsValid = False
@@ -5658,7 +5512,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           End If
      End If
 
-     ' 2. TOP-LEVEL CLAUSE SCANNER (TARGET -> SET -> [FROM] -> [WHERE])
      If booIsValid Then
           Let lngLen = VBA.Len(strWorkingSql)
           Let lngSetPos = 0&
@@ -5670,7 +5523,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           Let booInBracket = False
           Let lngIdx = 1&
 
-          ' 2.1 Scan characters tracking brackets, parentheses, and CASE...END depth
           Do While (lngIdx <= lngLen) And booIsValid
                Let strChar = VBA.Mid$(strWorkingSql, lngIdx, 1&)
                If lngIdx < lngLen Then
@@ -5709,7 +5561,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
                                      ((strPrevChar = C_STR_SPACE) Or (strPrevChar = C_STR_RPAREN)) And _
                                      (strChar <> C_STR_SPACE) And (strChar <> C_STR_LPAREN) And (strChar <> C_STR_RPAREN) And (strChar <> C_STR_COMMA)
 
-               ' 2.2 Detect top-level SET, FROM, and optional WHERE clause boundaries
                If booIsAtBoundary Then
                     Let lngScanIdx = lngIdx
                     Let booScanning = True
@@ -5773,7 +5624,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           Loop
      End If
 
-     ' 2.3 Verify balanced CASE...END blocks and mandatory SET presence
      If booIsValid And (lngCaseDepth <> 0&) Then
           Let booIsValid = False
           Let StrErrorMsg = "Syntax Error: Unclosed CASE expression missing END keyword in UPDATE."
@@ -5787,7 +5637,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
      Let booHasFrom = (lngFromPos > 0&)
      Let booHasWhere = (lngWherePos > 0&)
 
-     ' 3. VALIDATE TARGET TABLE IDENTIFIER (Supports Excel [Workbook]Sheet!Table qualifiers)
      If booIsValid Then
           Let strTargetSpec = VBA.Trim$(VBA.Left$(strWorkingSql, lngSetPos - 1&))
           If VBA.Len(strTargetSpec) = 0& Then
@@ -5809,7 +5658,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           End If
      End If
 
-     ' 4. EXTRACT & VALIDATE SET CLAUSE (Standard col = expr, BULK col without '=', or SET *)
      If booIsValid Then
           If booHasFrom Then
                Let lngClauseEnd = lngFromPos
@@ -5829,7 +5677,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           End If
      End If
 
-     ' 4.1 Parse and validate individual SET assignments or wildcard
      If booIsValid Then
           If strSetBody = C_STR_STAR Then
                If Not booIsBulk Then
@@ -5837,7 +5684,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
                     Let StrErrorMsg = "Syntax Error: Wildcard 'SET *' is strictly reserved for 'UPDATE BULK' operations."
                End If
           Else
-               ' Split SET assignments at top-level commas (depth 0)
                Let lngLen = VBA.Len(strSetBody)
                Let lngParenDepth = 0&
                Let lngBracketDepth = 0&
@@ -5900,7 +5746,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
                     End If
                End If
 
-               ' 4.2 Validate each SET item individually (LHS column = RHS expression or scalar subquery)
                Let lngItemIdx = 1&
                Do While (lngItemIdx <= lngItemCount) And booIsValid
                     Let strCurrItem = arrSetItems(lngItemIdx)
@@ -5909,7 +5754,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
                          Let booIsValid = False
                          Let StrErrorMsg = "Syntax Error: Wildcard '*' cannot be combined with explicit columns in SET clause."
                     Else
-                         ' Locate top-level '=' assignment operator
                          Let lngEqPos = 0&
                          Let lngParenDepth = 0&
                          Let lngBracketDepth = 0&
@@ -5935,7 +5779,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
                          Loop
 
                          If lngEqPos = 0& Then
-                              ' Column without '=' is valid ONLY in UPDATE BULK matrix binding
                               If Not booIsBulk Then
                                    Let booIsValid = False
                                    Let StrErrorMsg = "Syntax Error: Missing '=' assignment operator for column '" & strCurrItem & "' in SET clause."
@@ -5967,7 +5810,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           End If
      End If
 
-     ' 5. VALIDATE OPTIONAL FROM & JOIN...ON CLAUSES
      If booIsValid And booHasFrom Then
           If booHasWhere Then
                Let lngClauseEnd = lngWherePos
@@ -5985,7 +5827,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           End If
      End If
 
-     ' 5.1 Scan JOIN...ON pairs inside FROM clause
      If booIsValid And booHasFrom Then
           Let lngIdx = 1&
           Let lngParenDepth = 0&
@@ -6064,7 +5905,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           Let StrErrorMsg = "Syntax Error: JOIN clause missing mandatory ON predicate in UPDATE."
      End If
 
-     ' 6. VALIDATE OPTIONAL WHERE CLAUSE (WHERE *, comma-separated predicates, or subqueries)
      If booIsValid And booHasWhere Then
           Let strWhereBody = VBA.Trim$(VBA.Mid$(strWorkingSql, lngWherePos + 5&))
           If VBA.Len(strWhereBody) = 0& Then
@@ -6074,7 +5914,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
                Let booIsValid = False
                Let StrErrorMsg = "Syntax Error: Leading or trailing comma in UPDATE WHERE clause."
           ElseIf (strWhereBody <> C_STR_STAR) And (VBA.InStr(1&, strWhereBody, C_STR_STAR, vbBinaryCompare) > 0&) Then
-               ' Disallow mixing wildcard '*' with specific predicates unless inside a subquery
                If VBA.InStr(1&, strWhereBody, C_STR_LPAREN, vbBinaryCompare) = 0& Then
                     Let booIsValid = False
                     Let StrErrorMsg = "Syntax Error: Wildcard '*' in WHERE clause cannot be combined with filter conditions."
@@ -6082,7 +5921,6 @@ Private Function res_atom__fnc_validate_update_syntax( _
           End If
      End If
 
-     ' 6.1 Recursively validate any parenthesized SELECT subquery inside WHERE (e.g. IN (SELECT ...))
      If booIsValid And booHasWhere And (strWhereBody <> C_STR_STAR) Then
           Let lngLen = VBA.Len(strWhereBody)
           Let lngIdx = 1&
@@ -6126,7 +5964,7 @@ Private Function res_atom__fnc_validate_update_syntax( _
           Loop
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase arrSetItems
      Let strWorkingSql = VBA.vbNullString
      Let strTargetSpec = VBA.vbNullString
@@ -6144,16 +5982,13 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strNextToken = VBA.vbNullString
      Let strSubError = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_atom__fnc_validate_update_syntax = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_validate_delete_syntax( _
-     ByVal StrQuery As String, _
-     ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_atom__fnc_validate_delete_syntax(ByVal StrQuery As String, ByRef StrErrorMsg As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_validate_delete_syntax"
      Const C_STR_SPACE As String = " "
      Const C_STR_COMMA As String = ","
@@ -6216,10 +6051,8 @@ Private Function res_atom__fnc_validate_delete_syntax( _
      Dim lngSubStart As Long
      Dim lngSubEnd As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsValid = False
      Let StrErrorMsg = VBA.vbNullString
      Let strWorking = VBA.Trim$(StrQuery)
@@ -6253,14 +6086,12 @@ Private Function res_atom__fnc_validate_delete_syntax( _
      Let lngSubStart = 0&
      Let lngSubEnd = 0&
 
-     ' 0. INITIAL NON-EMPTY GUARD
      If lngLen = 0& Then
           Let StrErrorMsg = "Security Error: DELETE query string is empty."
      Else
           Let booIsValid = True
      End If
 
-     ' 1. VERIFY MANDATORY STARTING KEYWORD: DELETE
      If booIsValid Then
           If lngLen < 8& Then
                Let booIsValid = False
@@ -6277,7 +6108,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-     ' 2. DETECT OPTIONAL BULK MODIFIER (SYNTAX SUGAR FOR ENGINE COMPATIBILITY)
      If booIsValid Then
           Let lngCursor = 7&
           Do While (lngCursor <= lngLen) And (VBA.Mid$(strWorking, lngCursor, 1&) = C_STR_SPACE)
@@ -6305,7 +6135,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-     ' 3. TOP-LEVEL CLAUSE SCANNER (FROM -> WHERE) AT DEPTH 0
      If booIsValid Then
           Let lngIdx = lngCursor
           Let lngParenDepth = 0&
@@ -6388,7 +6217,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           Loop
      End If
 
-     ' 4. VERIFY MANDATORY FROM CLAUSE & OPTIONAL TARGET ALIAS BEFORE FROM
      If booIsValid Then
           Let booHasFrom = (lngFromPos > 0&)
           Let booHasWhere = (lngWherePos > 0&)
@@ -6411,7 +6239,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-     ' 5. VALIDATE FROM CLAUSE (TABLE IDENTIFIER & OPTIONAL JOIN ... ON)
      If booIsValid Then
           If booHasWhere Then
                Let strFromBody = VBA.Trim$(VBA.Mid$(strWorking, lngFromPos + 4&, lngWherePos - (lngFromPos + 4&)))
@@ -6431,7 +6258,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-     ' 5.1 Extract and validate primary target table identifier
      If booIsValid Then
           Let lngIdx = 1&
           Let lngBracketDepth = 0&
@@ -6474,7 +6300,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-     ' 5.2 Validate optional JOIN ... ON predicates inside FROM body
      If booIsValid Then
           Let lngIdx = 1&
           Let lngParenDepth = 0&
@@ -6555,7 +6380,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-     ' 6. VALIDATE OPTIONAL WHERE CLAUSE ('*', COMMA PREDICATES, OR SELECT SUBQUERIES)
      If booIsValid And booHasWhere Then
           Let strWhereBody = VBA.Trim$(VBA.Mid$(strWorking, lngWherePos + 5&))
 
@@ -6566,7 +6390,6 @@ Private Function res_atom__fnc_validate_delete_syntax( _
                Let booIsValid = False
                Let StrErrorMsg = "Syntax Error: Leading or trailing comma in DELETE WHERE clause."
           ElseIf VBA.StrComp(strWhereBody, C_STR_STAR, vbBinaryCompare) <> 0& Then
-               ' Scan depth-0 commas and validate any nested (SELECT ...) subqueries
                Let lngIdx = 1&
                Let lngParenDepth = 0&
                Let lngBracketDepth = 0&
@@ -6619,7 +6442,7 @@ Private Function res_atom__fnc_validate_delete_syntax( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strWorking = VBA.vbNullString
      Let strToken = VBA.vbNullString
      Let strNextToken = VBA.vbNullString
@@ -6633,16 +6456,13 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strSubquery = VBA.vbNullString
      Let strSubError = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_atom__fnc_validate_delete_syntax = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_get_table_by_name( _
-     ByRef strTableName As String, _
-     ByRef StrErrorMsg As String) As Excel.ListObject
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_atom__fnc_get_table_by_name(ByRef strTableName As String, ByRef StrErrorMsg As String) As Excel.ListObject
+
      Const sFn As String = "res_atom__fnc_get_table_by_name"
      Dim targetLo As Excel.ListObject
      Dim udtTbl As TXsaActiveTable
@@ -6652,23 +6472,19 @@ Private Function res_atom__fnc_get_table_by_name( _
      Dim lngIdx As Long
      Dim lngFoundIdx As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set targetLo = Nothing
      Let booIsValid = True
      Let lngIdx = 1&
      Let lngFoundIdx = 0&
      Let strCleanName = res_util__fnc_unquote_sql_identifier(VBA.Trim$(strTableName), StrErrorMsg)
 
-     ' 1. INITIAL GUARD VALIDATION
      If VBA.LenB(strCleanName) = 0& Then
           Let booIsValid = False
           Let StrErrorMsg = sFn & ", Error: Table name cannot be empty."
      End If
 
-     ' 2A. PRIORITY O(1) RESOLUTION WHEN ACTIVE DBMS DATABASE IS MOUNTED
      If booIsValid And m_udtActiveDB.HasActiveDB Then
           If dbms_core__fnc_resolve_table_in_ram(strCleanName, udtTbl, StrErrorMsg) Then
                Set targetLo = Excel.Application.Workbooks(udtTbl.WorkbookName).Worksheets(udtTbl.WorksheetName).ListObjects(udtTbl.PhysicalName)
@@ -6678,7 +6494,6 @@ Private Function res_atom__fnc_get_table_by_name( _
                Let booIsValid = False
           End If
 
-     ' 2B. FALLBACK O(1) LOOKUP IN MODULE CATALOG m_vecTableRefs() (FREE MODE)
      ElseIf booIsValid Then
           If m_lngTableRefCount <= 0& Then
                Let booIsValid = False
@@ -6706,7 +6521,6 @@ Private Function res_atom__fnc_get_table_by_name( _
           End If
      End If
 
-     ' 3. ENFORCE WORKBOOK SCOPE ISOLATION (ADD-IN KEY vs. USER WORKBOOK)
      If booIsValid And (Not m_udtActiveDB.HasActiveDB) Then
           If Not m_booThisWorkBook Then
                If VBA.StrComp(strWorkbookName, Application.ThisWorkbook.Name, vbTextCompare) = 0& Or targetLo.Parent.Parent.IsAddin Then
@@ -6717,18 +6531,18 @@ Private Function res_atom__fnc_get_table_by_name( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Set targetLo = Nothing
           Let StrErrorMsg = sFn & ": " & VBA.Err.Description
      End If
      Set res_atom__fnc_get_table_by_name = targetLo
 
-     ' CLEANUP ZONE ---------------------------------------------
      Set targetLo = Nothing
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_table_name_extract_reference_parts( _
      ByVal FullReference As String, _
      ByRef WorkbookName As String, _
@@ -6737,7 +6551,6 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
      Optional ByRef TargetListObject As Excel.ListObject, _
      Optional ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_atom__fnc_table_name_extract_reference_parts"
      Const C_STR_BANG As String = "!"
      Const C_STR_SQUOTE As String = "'"
@@ -6759,10 +6572,8 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
      Dim lngCloseBrackPos As Long
      Dim lngRegRow As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set WbkTarget = Nothing
      Set shtTarget = Nothing
      Set loTarget = Nothing
@@ -6781,13 +6592,11 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
      Let lngCloseBrackPos = 0&
      Let lngRegRow = 0&
 
-     ' 1. INITIAL GUARD VALIDATION
      If VBA.Len(strCleanRef) = 0& Then
           Let booIsValid = False
           Let StrErrorMsg = sFn & ", Error: Input reference string is empty."
      End If
 
-     ' 2. PARSE [WORKBOOK]WORKSHEET!TABLENAME PARTS
      If booIsValid Then
           Let lngExclPos = VBA.InStrRev(strCleanRef, C_STR_BANG)
 
@@ -6818,7 +6627,6 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
           End If
      End If
 
-     ' 3. STRIP WRAPPING QUOTES/BRACKETS & VALIDATE EXCEL NAMING RULES
      If booIsValid Then
           Let strWbk = VBA.Trim$(VBA.Replace$(VBA.Replace$(VBA.Replace$(strWbk, C_STR_SQUOTE, VBA.vbNullString), C_STR_LBRACK, VBA.vbNullString), C_STR_RBRACK, VBA.vbNullString))
           Let strSht = VBA.Trim$(VBA.Replace$(VBA.Replace$(VBA.Replace$(strSht, C_STR_SQUOTE, VBA.vbNullString), C_STR_LBRACK, VBA.vbNullString), C_STR_RBRACK, VBA.vbNullString))
@@ -6836,7 +6644,6 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
           End If
      End If
 
-     ' 4A. PRIORITY O(1) DBMS RESOLUTION WHEN ACTIVE DATABASE IS MOUNTED
      If booIsValid And m_udtActiveDB.HasActiveDB And (VBA.LenB(strWbk) = 0&) And (VBA.LenB(strSht) = 0&) Then
           If res_util__fnc_native_dict_exists(m_udtActiveDB.TablesIndexDict, VBA.LCase$(strTbl), StrErrorMsg) Then
                Let lngRegRow = VBA.CLng(res_util__fnc_native_dict_get(m_udtActiveDB.TablesIndexDict, VBA.LCase$(strTbl), StrErrorMsg))
@@ -6848,7 +6655,6 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
           End If
      End If
 
-     ' 4B. STANDARD EXCEL ENVIRONMENT RESOLUTION ("LAS TRES MARÔøΩAS" - FREE MODE)
      If booIsValid And (loTarget Is Nothing) Then
           If VBA.Len(strWbk) > 0& Then
                If res_util__fnc_exist_excel_workbook(strWbk) Then
@@ -6889,7 +6695,6 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
           End If
      End If
 
-     ' 5. ASSIGN OUTPUTS ONLY IF FULL VALIDATION PASSED (PRESERVING LOGICAL NAME IN DBMS)
      If booIsValid Then
           Let WorkbookName = strWbk
           Let WorksheetName = strSht
@@ -6897,7 +6702,7 @@ Private Function res_atom__fnc_table_name_extract_reference_parts( _
           Set TargetListObject = loTarget
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let booIsValid = False
      If Not booIsValid Then
           Let WorkbookName = VBA.vbNullString
@@ -6907,7 +6712,6 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      End If
      Let res_atom__fnc_table_name_extract_reference_parts = booIsValid
 
-     ' CLEANUP ZONE ---------------------------------------------
      If Not loTarget Is Nothing Then Set loTarget = Nothing
      If Not shtTarget Is Nothing Then Set shtTarget = Nothing
      If Not WbkTarget Is Nothing Then Set WbkTarget = Nothing
@@ -6920,23 +6724,19 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_is_valid_excel_table_name( _
-     ByVal candidateName As String, _
-     ByRef ErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+
+Private Function res_atom__fnc_is_valid_excel_table_name(ByVal candidateName As String, ByRef ErrorMsg As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_is_valid_excel_table_name"
      Dim currentChar As String
      Dim firstChar As String
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let res_atom__fnc_is_valid_excel_table_name = False
 
-     ' Excel table names must be between 1 and 255 characters
      If VBA.Len(candidateName) = 0 Then
           Let ErrorMsg = sFn & ", Table name cannot be empty."
           Exit Function
@@ -6945,20 +6745,17 @@ Private Function res_atom__fnc_is_valid_excel_table_name( _
           Exit Function
      End If
 
-     ' First character must be a letter (including accents/ÔøΩ), underscore (_), or backslash (\)
      Let firstChar = VBA.Left$(candidateName, 1)
      If Not (res_atom__fnc_is_unicode_letter(firstChar) Or firstChar = "_" Or firstChar = "\") Then
           Let ErrorMsg = sFn & ", Table name must start with a letter, underscore (_), or backslash (\)."
           Exit Function
      End If
 
-     ' Table names cannot be "C", "c", "R", or "r"
      If VBA.UCase$(candidateName) = "C" Or VBA.UCase$(candidateName) = "R" Then
           Let ErrorMsg = sFn & ", Table name cannot be the reserved character 'C' or 'R'."
           Exit Function
      End If
 
-     ' Remaining characters can only be letters (including accents/ÔøΩ), numbers, periods (.), or underscores (_)
      For i = 2 To VBA.Len(candidateName)
           Let currentChar = Mid$(candidateName, i, 1)
           If Not (res_atom__fnc_is_unicode_letter(currentChar) Or (currentChar Like "#") Or currentChar = "." Or currentChar = "_") Then
@@ -6971,22 +6768,19 @@ Private Function res_atom__fnc_is_valid_excel_table_name( _
      Exit Function
 
 EH:
-     ' CLEANUP ZONE ---------------------------------------------
      Let ErrorMsg = sFn & ", Validation Error (Table) " & VBA.CStr(VBA.Err.Number) & ": " & VBA.Err.Description
      Let res_atom__fnc_is_valid_excel_table_name = False
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_is_unicode_letter(ByVal singleChar As String) As Boolean
 
      Const sFn As String = "res_atom__fnc_is_unicode_letter"
      
      On Error GoTo EH
      
-     ' In VBA, any alphabetic Unicode character (including ÔøΩ, ÔøΩ, ÔøΩ, ÔøΩ, ÔøΩ, ÔøΩ, ÔøΩ, ÔøΩ, etc.)
-     ' changes case between UCase$ and LCase$, whereas symbols, spaces, and digits do not.
      Let res_atom__fnc_is_unicode_letter = (StrComp(UCase$(singleChar), LCase$(singleChar), vbBinaryCompare) <> 0)
      Exit Function
 
@@ -6995,28 +6789,22 @@ EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_is_valid_excel_sheet_name( _
-     ByVal candidateName As String, _
-     ByRef ErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_atom__fnc_is_valid_excel_sheet_name(ByVal candidateName As String, ByRef ErrorMsg As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_is_valid_excel_sheet_name"
      Dim invalidChars As Variant
      Dim item As Variant
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let res_atom__fnc_is_valid_excel_sheet_name = False
 
-     ' Excel worksheet names cannot exceed 31 characters
      If VBA.Len(candidateName) > 31 Then
           Let ErrorMsg = sFn & ", Worksheet name exceeds Excel's 31-character limit."
           Exit Function
      End If
 
-     ' Forbidden characters in Excel worksheet tabs: \ / ? * : [ ]
      Let invalidChars = Array("\", "/", "?", "*", ":", "[", "]")
 
      For Each item In invalidChars
@@ -7029,27 +6817,22 @@ Private Function res_atom__fnc_is_valid_excel_sheet_name( _
      res_atom__fnc_is_valid_excel_sheet_name = True
      Exit Function
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let ErrorMsg = sFn & ", Validation Error (Worksheet) " & VBA.CStr(VBA.Err.Number) & ": " & VBA.Err.Description
      Let res_atom__fnc_is_valid_excel_sheet_name = False
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_is_valid_excel_workbook_name( _
-     ByVal candidateName As String, _
-     ByRef ErrorMsg As String) As Boolean
 
-    ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_atom__fnc_is_valid_excel_workbook_name(ByVal candidateName As String, ByRef ErrorMsg As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_is_valid_excel_workbook_name"
      Dim invalidChars As Variant
      Dim item As Variant
 
-    ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-    ' VARIABLES ASIGNATION ZONE --------------------------------
      Let res_atom__fnc_is_valid_excel_workbook_name = False
 
      If VBA.Len(candidateName) > 255 Then
@@ -7057,7 +6840,6 @@ Private Function res_atom__fnc_is_valid_excel_workbook_name( _
           Exit Function
      End If
 
-     ' Forbidden characters in Windows/Excel file names: \ / ? * : | " < >
      Let invalidChars = Array("\", "/", "?", "*", ":", "|", """", "<", ">")
 
      For Each item In invalidChars
@@ -7070,44 +6852,36 @@ Private Function res_atom__fnc_is_valid_excel_workbook_name( _
      Let res_atom__fnc_is_valid_excel_workbook_name = True
      Exit Function
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let ErrorMsg = sFn & ", Validation Error (Workbook) " & VBA.CStr(VBA.Err.Number) & ": " & VBA.Err.Description
      Let res_atom__fnc_is_valid_excel_workbook_name = False
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_get_table_name_lo_by_lo(ByVal LobTable As Excel.ListObject) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_get_table_name_lo_by_lo"
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let res_atom__fnc_get_table_name_lo_by_lo = VBA.vbNullString
 
      If Not LobTable Is Nothing Then
           Let res_atom__fnc_get_table_name_lo_by_lo = "[" & LobTable.Parent.Parent.Name & "]" & LobTable.Parent.Name & "!" & LobTable.Name
      End If
 
-     ' CLEANUP ZONE ---------------------------------------------
      Exit Function
 
 EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Let res_atom__fnc_get_table_name_lo_by_lo = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_xsa_get_table_max_ai_field_value( _
-     ByRef varIdPos As Variant, _
-     ByVal TargetTable As Excel.ListObject, _
-     ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_atom__fnc_xsa_get_table_max_ai_field_value(ByRef varIdPos As Variant, ByVal TargetTable As Excel.ListObject, ByRef StrError As String) As Long
+
      Const sFn As String = "res_atom__fnc_xsa_get_table_max_ai_field_value"
      Dim objCol As Excel.ListColumn
      Dim vecCol As Variant
@@ -7117,22 +6891,18 @@ Private Function res_atom__fnc_xsa_get_table_max_ai_field_value( _
      Dim booFound As Boolean
      Dim lngColIdx As Long
      Dim lngTotalCols As Long
-     Dim lngMaxId As Long
+     Dim LngMaxId As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booFound = False
-     Let lngMaxId = -1&
+     Let LngMaxId = -1&
 
-     ' 0. If current table is registered in catallogue engine, obtain in 0(1) Max AI value
      If p_BooTableRegExists Then
           Let booPass = False
      End If
 
-     ' 1. Verify if index or column name received exists in ListObject
      If booPass Then
           If Not TargetTable Is Nothing Then
                Let varLocalIdPos = varIdPos
@@ -7174,41 +6944,38 @@ Private Function res_atom__fnc_xsa_get_table_max_ai_field_value( _
           End If
      End If
 
-     ' 2. Get Max AI value from physical column
      If booPass Then
           If objCol.DataBodyRange Is Nothing Then
-               ' Empty table: first AutoIncrement ID will be 0 + 1 = 1
-               Let lngMaxId = 0&
+               Let LngMaxId = 0&
           Else
-               ' Obtains Max value of column found
                Let vecCol = objCol.DataBodyRange.Value2
                Let varMaxRes = Application.Max(vecCol)
                If VBA.IsError(varMaxRes) Then
                     Let booPass = False
-                    Let lngMaxId = -1&
+                    Let LngMaxId = -1&
                     Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
                                    "[" & sFn & "] AutoIncrement column '" & VBA.CStr(varLocalIdPos) & "' contains an Excel formula error."
                Else
-                    Let lngMaxId = VBA.CLng(VBA.Fix(res_util__fnc_nums_convert_to_double(varMaxRes)))
+                    Let LngMaxId = VBA.CLng(VBA.Fix(res_util__fnc_nums_convert_to_double(varMaxRes)))
                End If
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let varIdPos = -1&
-          Let lngMaxId = -1&
+          Let LngMaxId = -1&
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
                          "[" & sFn & "] Error " & VBA.Err.Number & ": " & VBA.Err.Description
      End If
 
      If Not booPass Then
           Let varIdPos = -1&
-          Let lngMaxId = -1&
+          Let LngMaxId = -1&
      End If
 
-     Let res_atom__fnc_xsa_get_table_max_ai_field_value = lngMaxId * 1&
+     Let res_atom__fnc_xsa_get_table_max_ai_field_value = LngMaxId * 1&
      Set objCol = Nothing
      Let vecCol = Empty
      Let varMaxRes = Empty
@@ -7216,6 +6983,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_align_ai_schema( _
      ByVal LngPhysAICol As Long, _
      ByRef vecColMap() As Long, _
@@ -7223,7 +6991,6 @@ Private Function res_atom__fnc_align_ai_schema( _
      ByRef LngOutQueryAIPos As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_align_ai_schema"
      Dim vecExpanded() As Variant
      Dim booPass As Boolean
@@ -7236,15 +7003,12 @@ Private Function res_atom__fnc_align_ai_schema( _
      Dim lngR As Long
      Dim lngC As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booFound = False
      Let LngOutQueryAIPos = 0&
 
-     ' 1. Validate physical AI index and 2D matrix payload
      If LngPhysAICol <= 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -7255,7 +7019,6 @@ Private Function res_atom__fnc_align_ai_schema( _
                          "[" & sFn & "] Source rows matrix is empty or invalid."
      End If
 
-     ' 2. Locate physical AI column inside query column map (Structured Do While)
      If booPass Then
           Let lngMapLow = LBound(vecColMap)
           Let lngMapHigh = UBound(vecColMap)
@@ -7271,13 +7034,11 @@ Private Function res_atom__fnc_align_ai_schema( _
           Loop
      End If
 
-     ' 3. Expand matrix and column map if user omitted the AI column in payload
      If booPass And Not booFound Then
           Let lngRows = UBound(vecSourceRows, 1&)
           Let lngCols = UBound(vecSourceRows, 2&)
 
           If lngCols = (lngMapHigh - lngMapLow + 1&) Then
-               ' User provided only non-AI columns -> append AI column slot at the end
                ReDim vecExpanded(1& To lngRows, 1& To lngCols + 1&)
                For lngR = 1& To lngRows
                     For lngC = 1& To lngCols
@@ -7297,7 +7058,7 @@ Private Function res_atom__fnc_align_ai_schema( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let LngOutQueryAIPos = 0&
@@ -7307,11 +7068,11 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_atom__fnc_align_ai_schema = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Erase vecExpanded
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_atom__fnc_extract_cte_header( _
      ByVal strSql As String, _
      ByRef BooOutHasCte As Boolean, _
@@ -7319,7 +7080,6 @@ Private Function res_atom__fnc_extract_cte_header( _
      ByRef StrOutMainBody As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__fnc_extract_cte_header"
      Dim lngWithPos As Long
      Dim lngScan As Long
@@ -7328,7 +7088,6 @@ Private Function res_atom__fnc_extract_cte_header( _
      Dim booDone As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -7376,7 +7135,7 @@ Private Function res_atom__fnc_extract_cte_header( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -7386,6 +7145,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub res_atom__prc_register_fn_spec( _
      ByVal StrFuncName As String, _
      ByVal EnCategory As En_XSA_FUNC_CATEGORY, _
@@ -7393,15 +7153,12 @@ Private Sub res_atom__prc_register_fn_spec( _
      ByVal LngMaxArgs As Long, _
      Optional ByVal BooVolatile As Boolean = False)
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_atom__prc_register_fn_spec"
      Dim strKey As String
      Dim strErr As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strKey = VBA.UCase$(VBA.Trim$(StrFuncName))
 
      If VBA.LenB(strKey) > 0& Then
@@ -7419,19 +7176,16 @@ Private Sub res_atom__prc_register_fn_spec( _
           Call res_util__prc_native_dict_set(m_udtFnIndexDict, strKey, m_lngFnCatalogCount, strErr)
      End If
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      Let strKey = VBA.vbNullString
      Let strErr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
-Private Function res_atom__fnc_neutralize_brackets_1to1( _
-     ByVal StrSqlInput As String, _
-     Optional ByRef StrError As String = VBA.vbNullString) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_atom__fnc_neutralize_brackets_1to1(ByVal StrSqlInput As String, Optional ByRef StrError As String = VBA.vbNullString) As String
+
      Const sFn As String = "res_atom__fnc_neutralize_brackets_1to1"
      Dim strResult As String
      Dim strCurrChar As String
@@ -7440,10 +7194,8 @@ Private Function res_atom__fnc_neutralize_brackets_1to1( _
      Dim lngIdx As Long
      Dim booInBracket As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strResult = VBA.vbNullString
      Let strCurrChar = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
@@ -7451,7 +7203,6 @@ Private Function res_atom__fnc_neutralize_brackets_1to1( _
      Let lngIdx = 1&
      Let booInBracket = False
 
-     ' 1. Scan character-by-character replacing [...] 1:1 with spaces
      Do While lngIdx <= lngLen
           Let strCurrChar = VBA.Mid$(StrSqlInput, lngIdx, 1&)
           If lngIdx < lngLen Then
@@ -7480,7 +7231,7 @@ Private Function res_atom__fnc_neutralize_brackets_1to1( _
           Let lngIdx = lngIdx + 1&
      Loop
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let strResult = VBA.vbNullString
           Let StrError = StrError & _
@@ -7491,36 +7242,30 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_atom__fnc_neutralize_brackets_1to1 = strResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strResult = VBA.vbNullString
      Let strCurrChar = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_atom__fnc_is_valid_hex_string( _
-     ByVal StrCandidate As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_atom__fnc_is_valid_hex_string(ByVal strCandidate As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_atom__fnc_is_valid_hex_string"
      Dim strCh As String
      Dim lngLen As Long
      Dim lngIdx As Long
      Dim booValid As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strCh = VBA.vbNullString
-     Let lngLen = VBA.Len(StrCandidate)
+     Let lngLen = VBA.Len(strCandidate)
      Let lngIdx = 1&
      Let booValid = (lngLen >= 2&) And ((lngLen Mod 2&) = 0&)
 
-     ' 1. Scan every character enforcing [0-9A-Fa-f] range (Single Exit)
      Do While (lngIdx <= lngLen) And booValid
-          Let strCh = VBA.Mid$(StrCandidate, lngIdx, 1&)
+          Let strCh = VBA.Mid$(strCandidate, lngIdx, 1&)
           If Not (((strCh >= "0") And (strCh <= "9")) Or _
                   ((strCh >= "A") And (strCh <= "F")) Or _
                   ((strCh >= "a") And (strCh <= "f"))) Then
@@ -7530,21 +7275,24 @@ Private Function res_atom__fnc_is_valid_hex_string( _
           End If
      Loop
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      If VBA.Err.Number <> 0& Then Let booValid = False
      Let res_atom__fnc_is_valid_hex_string = booValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' --------------------------------------------------------------------------------------
+' SECTION 4: SQL LEXICAL TOKENIZER (PROJECTION FIELDS, TABLES, JOINS, CLAUSES, LITERALS)
+' --------------------------------------------------------------------------------------
+
 Private Function res_asset__fnc_tokenize_sql( _
      ByRef StrSqlText As String, _
      ByRef vecTokens() As TSqlToken, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_asset__fnc_tokenize_sql"
      Const c_lngInitCap As Long = 64&
      Dim strClean As String
@@ -7576,14 +7324,11 @@ Private Function res_asset__fnc_tokenize_sql( _
      Dim lngTokLb As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Erase vecTokens
 
-     ' Strip SQL comments and validate structural delimiter balance
      Let strClean = res_util__fnc_strip_sql_comments(StrSqlText, StrError)
      If VBA.Len(StrError) > 0 Then Let booPass = False
 
@@ -7593,7 +7338,6 @@ Private Function res_asset__fnc_tokenize_sql( _
           End If
      End If
 
-     ' Execute A2 Compound State Machine across normalized SQL string
      If booPass Then
           Let lngLen = VBA.Len(strClean)
           Let lngTokCount = 0&
@@ -7610,7 +7354,6 @@ Private Function res_asset__fnc_tokenize_sql( _
           Let strDeclaredCtes = "|" '*
           Let booInWithHeader = False '*
           Let i = 1&
-          ' Table refs
           Erase m_vecTableRefs
           Let m_lngTableRefCount = 0&
 
@@ -7618,7 +7361,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                Let strCh = VBA.Mid$(strClean, i, 1)
                If i < lngLen Then Let strNextCh = VBA.Mid$(strClean, i + 1&, 1) Else Let strNextCh = VBA.vbNullString
 
-               ' Handle single-quoted string or worksheet identifier state
                If booInQuote Then
                     Let strBuf = strBuf & strCh
                     If strCh = "'" Then
@@ -7631,7 +7373,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                          End If
                     End If
 
-               ' Handle square-bracketed workbook or table identifier state
                ElseIf booInBracket Then
                     Let strBuf = strBuf & strCh
                     If strCh = "]" Then
@@ -7639,7 +7380,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                          Let booHadQuoteOrBracket = True
                     End If
 
-               ' Enter single-quote state; join to buffer if preceded by ! or .
                ElseIf strCh = "'" Then
                     If VBA.Len(strBuf) > 0 Then
                          If VBA.Right$(strBuf, 1) <> "!" And VBA.Right$(strBuf, 1) <> "." And VBA.Right$(strBuf, 1) <> "]" Then
@@ -7653,7 +7393,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                     Let booInQuote = True
                     Let strBuf = strBuf & "'"
 
-               ' Enter square-bracket state; join to buffer if preceded by ! or .
                ElseIf strCh = "[" Then
                     If VBA.Len(strBuf) > 0 Then
                          If VBA.Right$(strBuf, 1) <> "!" And VBA.Right$(strBuf, 1) <> "." Then
@@ -7667,7 +7406,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                     Let booInBracket = True
                     Let strBuf = strBuf & "["
 
-               ' Handle whitespace boundaries outside quotes and brackets
                ElseIf strCh = " " Or strCh = VBA.vbTab Or strCh = VBA.vbCr Or strCh = VBA.vbLf Then
                     If VBA.Len(strBuf) > 0 Then
                          Call res_util__prc_classify_and_push_token(vecTokens, lngTokCount, lngCap, strBuf, StrSection, StrPrevUpper, lngDepth, lngStartPos, i - 1&, booHadQuoteOrBracket, strDeclaredCtes, booInWithHeader, StrError)
@@ -7676,7 +7414,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                          Let lngStartPos = 0&
                     End If
 
-               ' Handle structural punctuation delimiters
                ElseIf strCh = "(" Or strCh = ")" Or strCh = "," Or strCh = ";" Then
                     If VBA.Len(strBuf) > 0 Then
                          Call res_util__prc_classify_and_push_token(vecTokens, lngTokCount, lngCap, strBuf, StrSection, StrPrevUpper, lngDepth, lngStartPos, i - 1&, booHadQuoteOrBracket, strDeclaredCtes, booInWithHeader, StrError)
@@ -7689,7 +7426,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                     If strCh = ")" And lngDepth > 0& Then Let lngDepth = lngDepth - 1&
                     Let StrPrevUpper = strCh
 
-               ' Handle two-character comparison and concatenation operators
                ElseIf (strCh = "<" And (strNextCh = ">" Or strNextCh = "=")) Or _
                       (strCh = ">" And strNextCh = "=") Or _
                       (strCh = "!" And strNextCh = "=") Or _
@@ -7704,7 +7440,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                     Let StrPrevUpper = strCh & strNextCh
                     Let i = i + 1&
 
-               ' Handle single-character operators (preserving hyphens in identifiers and wildcards after dot)
                ElseIf strCh = "=" Or strCh = "<" Or strCh = ">" Or strCh = "+" Or strCh = "-" Or strCh = "/" Or strCh = "%" Or _
                       (strCh = "*" And VBA.Right$(strBuf, 1) <> ".") Then
                     Let booIsHyphenInIdent = False
@@ -7727,7 +7462,6 @@ Private Function res_asset__fnc_tokenize_sql( _
                          Let StrPrevUpper = strCh
                     End If
 
-               ' Accumulate standard identifier characters
                Else
                     If VBA.Len(strBuf) = 0 Then Let lngStartPos = i
                     Let strBuf = strBuf & strCh
@@ -7736,19 +7470,16 @@ Private Function res_asset__fnc_tokenize_sql( _
                Let i = i + 1&
           Loop
 
-          ' Flush remaining buffered token at end of string
           If VBA.Len(strBuf) > 0 Then
                Call res_util__prc_classify_and_push_token(vecTokens, lngTokCount, lngCap, strBuf, StrSection, StrPrevUpper, lngDepth, lngStartPos, lngLen, booHadQuoteOrBracket, strDeclaredCtes, booInWithHeader, StrError)
           End If
 
-          ' Trim pre-allocated token array to exact token count
           If lngTokCount > 0& Then
                ReDim Preserve vecTokens(1 To lngTokCount)
           Else
                Erase vecTokens
           End If
 
-          ' Execute A5 Surgical Offset Sanitation from right to left
           Let booHasTokens = Not res_util__fnc_array_token_is_empty(vecTokens)
           If booHasTokens Then
                Let strNewQuery = strClean
@@ -7775,7 +7506,7 @@ Private Function res_asset__fnc_tokenize_sql( _
 
      Let res_asset__fnc_tokenize_sql = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strClean = VBA.vbNullString
      Let strBuf = VBA.vbNullString
      Let strNewQuery = VBA.vbNullString
@@ -7783,17 +7514,20 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strSuffix = VBA.vbNullString
      Let strDeclaredCtes = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' --------------------------------------------------------------------------------------
+' SECTION 5: FULL REGEX-CAPABLE LIKE OPERATOR ENGINE (%, _, *, ?, +, #, !, ^, ., [...])
+' --------------------------------------------------------------------------------------
+
 Private Function res_asset__fnc_eval_like_regex( _
      ByVal StrText As String, _
      ByVal strPattern As String, _
      ByVal BooCaseSensitive As Boolean, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_asset__fnc_eval_like_regex"
      Dim StrSrc As String
      Dim StrPat As String
@@ -7801,10 +7535,8 @@ Private Function res_asset__fnc_eval_like_regex( _
      Dim i As Long
      Dim booHasInternalStar As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If BooCaseSensitive Then
           Let StrSrc = StrText
           Let StrPat = strPattern
@@ -7813,7 +7545,6 @@ Private Function res_asset__fnc_eval_like_regex( _
           Let StrPat = VBA.LCase$(strPattern)
      End If
 
-     ' Normalize only a closed *text* pattern. Keep mixed and partial patterns unchanged.
      Let lngPatternLen = VBA.Len(StrPat)
      Let booHasInternalStar = False
      If lngPatternLen >= 3& Then
@@ -7832,23 +7563,22 @@ Private Function res_asset__fnc_eval_like_regex( _
 
      Let res_asset__fnc_eval_like_regex = res_util__fnc_match_regex_core(StrSrc, 1&, StrPat, 1&, StrError)
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let StrSrc = VBA.vbNullString
      Let StrPat = VBA.vbNullString
      Let lngPatternLen = 0&
      Let booHasInternalStar = False
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_asset__fnc_enc_dec_cipher( _
      ByVal strMode As String, _
      ByVal VarInputVal As Variant, _
      ByVal StrSecretKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_asset__fnc_enc_dec_cipher"
      Dim strCleanMode As String
      Dim strRaw As String
@@ -7864,10 +7594,8 @@ Private Function res_asset__fnc_enc_dec_cipher( _
      Dim bytKey As Byte
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      If VBA.IsNull(VarInputVal) Or VBA.IsEmpty(VarInputVal) Then
           Let res_asset__fnc_enc_dec_cipher = Null
@@ -7919,7 +7647,7 @@ Private Function res_asset__fnc_enc_dec_cipher( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanMode = VBA.vbNullString
      Let strRaw = VBA.vbNullString
      Let strOutHex = VBA.vbNullString
@@ -7927,10 +7655,10 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strHexPair = VBA.vbNullString
      Let strKeyToUse = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_asset__fnc_evaluate_scalar_expr( _
      ByVal StrRawExpr As String, _
      ByRef vecHeaders As Variant, _
@@ -7938,7 +7666,6 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_asset__fnc_evaluate_scalar_expr"
      Dim strExpr As String
      Dim StrOpTok As String
@@ -7952,10 +7679,8 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
      Dim lngOpenP As Long
      Dim lngExprLen As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booHandled = False
      Let strExpr = res_util__fnc_strip_outer_parentheses(VBA.Trim$(StrRawExpr), StrError)
      Let lngExprLen = VBA.Len(strExpr)
@@ -7965,7 +7690,6 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
           Let booHandled = True
      End If
 
-     ' 1. CASE WHEN ... THEN ... ELSE ... END
      If Not booHandled Then
           If VBA.StrComp(VBA.Left$(strExpr, 5), "CASE ", VBA.vbTextCompare) = 0 And _
              VBA.StrComp(VBA.Right$(strExpr, 4), " END", VBA.vbTextCompare) = 0 Then
@@ -7974,7 +7698,6 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
           End If
      End If
 
-     ' 2. Top-level binary operators (+, -, *, /, %, ||)
      If Not booHandled Then
           Let lngOpPos = res_util__fnc_find_lowest_binary_op(strExpr, StrOpTok, StrError)
           If lngOpPos > 0& Then
@@ -7985,7 +7708,6 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
           End If
      End If
 
-     ' 3. Unary minus / plus
      If Not booHandled Then
           If VBA.Left$(strExpr, 1) = "-" Then
                Let varNeg = res_asset__fnc_evaluate_scalar_expr(VBA.Mid$(strExpr, 2), vecHeaders, VecRowVals, StrCipherKey, StrError)
@@ -8001,7 +7723,6 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
           End If
      End If
 
-     ' 4. Pre-computed Aggregate Column or Scalar/System Function: FUNC(arg1, arg2, ...)
      If Not booHandled Then
           Let lngOpenP = VBA.InStr(1&, strExpr, "(")
           If lngOpenP > 1& And VBA.Right$(strExpr, 1) = ")" Then
@@ -8017,7 +7738,6 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
           End If
      End If
 
-     ' 5. Literals & Column Identifiers
      If Not booHandled Then
           If VBA.StrComp(strExpr, "NULL", VBA.vbTextCompare) = 0 Then
                Let res_asset__fnc_evaluate_scalar_expr = Null
@@ -8036,7 +7756,7 @@ Private Function res_asset__fnc_evaluate_scalar_expr( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strExpr = VBA.vbNullString
      Let StrOpTok = VBA.vbNullString
      Let StrFnName = VBA.vbNullString
@@ -8045,10 +7765,10 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let VarRhs = Empty
      Let varNeg = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_asset__fnc_evaluate_boolean_cond( _
      ByVal StrCondExpr As String, _
      ByRef vecHeaders As Variant, _
@@ -8056,7 +7776,6 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_asset__fnc_evaluate_boolean_cond"
      Dim colBulkTerms As VBA.Collection
      Dim colOrTerms As VBA.Collection
@@ -8066,10 +7785,8 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
      Dim booDone As Boolean
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booDone = False
      Let strExpr = res_util__fnc_strip_outer_parentheses(VBA.Trim$(StrCondExpr), StrError)
 
@@ -8078,7 +7795,6 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
           Let booDone = True
      End If
 
-     ' 0. Top-level Bulk comma separator (id=1,id=5,id=8 -> semantic OR)
      If Not booDone Then
           Set colBulkTerms = res_util__fnc_split_top_level_by_delimiter(strExpr, ",", StrError)
           If colBulkTerms.Count > 1& Then
@@ -8098,7 +7814,6 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
           End If
      End If
 
-     ' 1. Top-level OR
      If Not booDone Then
           Set colOrTerms = res_util__fnc_split_top_level_by_keyword(strExpr, "OR", StrError)
           If colOrTerms.Count > 1& Then
@@ -8114,7 +7829,6 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
           End If
      End If
 
-     ' 2. Top-level AND
      If Not booDone Then
           Set colAndTerms = res_util__fnc_split_top_level_by_keyword(strExpr, "AND", StrError)
           If colAndTerms.Count > 1& Then
@@ -8130,7 +7844,6 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
           End If
      End If
 
-     ' 3. Unary NOT
      If Not booDone Then
           If VBA.StrComp(VBA.Left$(strExpr, 4), "NOT ", VBA.vbTextCompare) = 0 Then
                Let booRes = Not res_asset__fnc_evaluate_boolean_cond(VBA.Mid$(strExpr, 5), vecHeaders, VecRowVals, StrCipherKey, StrError)
@@ -8138,30 +7851,28 @@ Private Function res_asset__fnc_evaluate_boolean_cond( _
           End If
      End If
 
-     ' 4. Atomic Predicate
      If Not booDone Then
           Let booRes = res_util__fnc_eval_atomic_predicate(strExpr, vecHeaders, VecRowVals, StrCipherKey, StrError)
      End If
 
      Let res_asset__fnc_evaluate_boolean_cond = booRes
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colBulkTerms = Nothing
      Set colOrTerms = Nothing
      Set colAndTerms = Nothing
      Let strExpr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_asset__fnc_filter_matrix_by_cond( _
      ByVal vecMat As Variant, _
      ByVal StrCondExpr As String, _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_asset__fnc_filter_matrix_by_cond"
      Dim colKeptRows As VBA.Collection
      Dim vecHeaders() As Variant
@@ -8174,10 +7885,8 @@ Private Function res_asset__fnc_filter_matrix_by_cond( _
      Dim c As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colKeptRows = New VBA.Collection
      Let lngRows = UBound(vecMat, 1)
      Let lngCols = UBound(vecMat, 2)
@@ -8212,23 +7921,22 @@ Private Function res_asset__fnc_filter_matrix_by_cond( _
 
      Let res_asset__fnc_filter_matrix_by_cond = vecOutMat
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colKeptRows = Nothing
      Erase vecHeaders
      Erase vecRowSlice
      Erase vecOutMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_asset__fnc_append_block_to_list_object( _
      ByVal lstTarget As Excel.ListObject, _
      ByRef vecRowsBlock As Variant, _
      ByRef StrError As String, _
      Optional ByVal BooUseFormulaR1C1 As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_asset__fnc_append_block_to_list_object"
      Dim wksHost As Excel.Worksheet
      Dim rngStart As Excel.Range
@@ -8239,16 +7947,13 @@ Private Function res_asset__fnc_append_block_to_list_object( _
      Dim lngCols As Long
      Dim lngOldDataRows As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let lngAddRows = UBound(vecRowsBlock, 1&)
      Let lngCols = UBound(vecRowsBlock, 2&)
      Set wksHost = lstTarget.Parent
 
-     ' 1. Resolve start cell below HeaderRowRange or DataBodyRange
      If lstTarget.DataBodyRange Is Nothing Then
           Let lngOldDataRows = 0&
           Set rngStart = lstTarget.HeaderRowRange.Cells(1&, 1&).offset(1&, 0&)
@@ -8257,7 +7962,6 @@ Private Function res_asset__fnc_append_block_to_list_object( _
           Set rngStart = lstTarget.DataBodyRange.Cells(1&, 1&).offset(lngOldDataRows, 0&)
      End If
 
-     ' 2. Write 2D block in single COM call (FormulaR1C1 or Value2)
      Set rngWrite = wksHost.Range(rngStart, rngStart.offset(lngAddRows - 1&, lngCols - 1&))
      If BooUseFormulaR1C1 Then
           Let rngWrite.FormulaR1C1 = vecRowsBlock
@@ -8265,14 +7969,12 @@ Private Function res_asset__fnc_append_block_to_list_object( _
           Let rngWrite.Value2 = vecRowsBlock
      End If
 
-     ' 3. Resize ListObject range to include newly appended rows
      Set rngNewFull = wksHost.Range( _
           lstTarget.HeaderRowRange.Cells(1&, 1&), _
           lstTarget.HeaderRowRange.Cells(1&, 1&).offset(lngOldDataRows + lngAddRows, lngCols - 1&))
      Call lstTarget.Resize(rngNewFull)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Capture runtime COM errors into silent accumulator
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -8281,7 +7983,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_asset__fnc_append_block_to_list_object = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set wksHost = Nothing
      Set rngStart = Nothing
      Set rngWrite = Nothing
@@ -8289,13 +7990,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_asset__fnc_write_matrix_to_list_object( _
      ByVal lstTarget As Excel.ListObject, _
      ByRef vecFullMatrix As Variant, _
      ByRef StrError As String, _
      Optional ByVal BooUseFormulaR1C1 As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_asset__fnc_write_matrix_to_list_object"
      Dim wksHost As Excel.Worksheet
      Dim rngTopLeft As Excel.Range
@@ -8310,10 +8011,8 @@ Private Function res_asset__fnc_write_matrix_to_list_object( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let lngTotRows = UBound(vecFullMatrix, 1&)
      Let lngTotCols = UBound(vecFullMatrix, 2&)
@@ -8321,12 +8020,10 @@ Private Function res_asset__fnc_write_matrix_to_list_object( _
      Set wksHost = lstTarget.Parent
      Set rngTopLeft = lstTarget.HeaderRowRange.Cells(1&, 1&)
 
-     ' 1. Clear existing body contents prior to resizing
      If Not lstTarget.DataBodyRange Is Nothing Then
           Call lstTarget.DataBodyRange.ClearContents
      End If
 
-     ' 2. Handle empty resultset (0 data rows) vs populated data block
      If lngDataRows <= 0& Then
           Set rngNewFull = wksHost.Range(rngTopLeft, rngTopLeft.offset(1&, lngTotCols - 1&))
           Call lstTarget.Resize(rngNewFull)
@@ -8334,7 +8031,6 @@ Private Function res_asset__fnc_write_matrix_to_list_object( _
                Call lstTarget.DataBodyRange.Delete(Excel.xlShiftUp)
           End If
      Else
-          ' 2.1 Extract data slice (rows 2..N) preserving formulas if active
           ReDim vecDataOnly(1& To lngDataRows, 1& To lngTotCols)
           For r = 2& To lngTotRows
                For c = 1& To lngTotCols
@@ -8351,7 +8047,6 @@ Private Function res_asset__fnc_write_matrix_to_list_object( _
                Next c
           Next r
 
-          ' 2.2 Resize ListObject and dump matrix in single COM write
           Set rngNewFull = wksHost.Range(rngTopLeft, rngTopLeft.offset(lngDataRows, lngTotCols - 1&))
           Call lstTarget.Resize(rngNewFull)
           Set RngDataArea = wksHost.Range(rngTopLeft.offset(1&, 0&), rngTopLeft.offset(lngDataRows, lngTotCols - 1&))
@@ -8362,8 +8057,7 @@ Private Function res_asset__fnc_write_matrix_to_list_object( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Capture runtime COM errors into silent accumulator
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -8372,7 +8066,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_asset__fnc_write_matrix_to_list_object = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set wksHost = Nothing
      Set rngTopLeft = Nothing
      Set rngNewFull = Nothing
@@ -8381,34 +8074,30 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function res_util__fnc_get_engine_version(ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_get_engine_version"
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let res_util__fnc_get_engine_version = XSA_SQL_ENGINE_VERSION
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_create_native_dict(ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_create_native_dict"
      Dim colKeys As VBA.Collection
      Dim colVals As VBA.Collection
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colKeys = New VBA.Collection
      Set colVals = New VBA.Collection
      Let booPass = True
@@ -8422,19 +8111,16 @@ Private Function res_util__fnc_create_native_dict(ByRef StrError As String) As V
           Let res_util__fnc_create_native_dict = VBA.Array(colKeys, colVals)
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colKeys = Nothing
      Set colVals = Nothing
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_clone_native_dict( _
-     ByRef VecDict As Variant, _
-     ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_clone_native_dict(ByRef VecDict As Variant, ByRef StrError As String) As Variant
+
      Const sFn As String = "res_util__fnc_clone_native_dict"
      Dim colSrcKeys As VBA.Collection
      Dim colSrcVals As VBA.Collection
@@ -8445,10 +8131,8 @@ Private Function res_util__fnc_clone_native_dict( _
      Dim lngCount As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      If Not VBA.IsArray(VecDict) Then
           Let res_util__fnc_clone_native_dict = res_util__fnc_create_native_dict(StrError)
@@ -8471,33 +8155,30 @@ Private Function res_util__fnc_clone_native_dict( _
           Let res_util__fnc_clone_native_dict = VBA.Array(colNewKeys, colNewVals)
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colSrcKeys = Nothing
      Set colSrcVals = Nothing
      Set colNewKeys = Nothing
      Set colNewVals = Nothing
      Let strKey = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_native_dict_exists( _
      ByRef VecDict As Variant, _
      ByVal strKey As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_native_dict_exists"
      Dim colKeys As VBA.Collection
      Dim varProbe As Variant
      Dim strNormKey As String
      Dim booExists As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booExists = False
      If VBA.IsArray(VecDict) Then
           Set colKeys = VecDict(0)
@@ -8510,32 +8191,29 @@ Private Function res_util__fnc_native_dict_exists( _
      End If
      Let res_util__fnc_native_dict_exists = booExists
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colKeys = Nothing
      Let varProbe = Empty
      Let strNormKey = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub res_util__prc_native_dict_set( _
      ByRef VecDict As Variant, _
      ByVal strKey As String, _
      ByVal varVal As Variant, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__prc_native_dict_set"
      Dim colKeys As VBA.Collection
      Dim colVals As VBA.Collection
      Dim strNormKey As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      If Not VBA.IsArray(VecDict) Then
           Let VecDict = res_util__fnc_create_native_dict(StrError)
@@ -8556,30 +8234,27 @@ Private Sub res_util__prc_native_dict_set( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colKeys = Nothing
      Set colVals = Nothing
      Let strNormKey = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function res_util__fnc_native_dict_get( _
      ByRef VecDict As Variant, _
      ByVal strKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_native_dict_get"
      Dim colVals As VBA.Collection
      Dim strNormKey As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = VBA.IsArray(VecDict)
      If Not booPass Then
           Let StrError = sFn & ", Error: Dictionary structure is not initialized."
@@ -8595,26 +8270,21 @@ Private Function res_util__fnc_native_dict_get( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colVals = Nothing
      Let strNormKey = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_is_word_boundary( _
-     ByVal strChar As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_is_word_boundary(ByVal strChar As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_util__fnc_is_word_boundary"
      Dim booBoundary As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booBoundary = False
      Select Case strChar
           Case " ", ",", "(", ")", "=", "<", ">", "!", "+", "-", "*", "/", "%", ";", VBA.vbTab, VBA.vbCr, VBA.vbLf, VBA.vbNullString
@@ -8622,18 +8292,17 @@ Private Function res_util__fnc_is_word_boundary( _
      End Select
      Let res_util__fnc_is_word_boundary = booBoundary
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_is_token_boundary( _
      ByVal StrText As String, _
      ByVal lngPos As Long, _
      ByVal StrKeyword As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_is_token_boundary"
      Dim strPrevCh As String
      Dim strNextCh As String
@@ -8641,10 +8310,8 @@ Private Function res_util__fnc_is_token_boundary( _
      Dim lngTextLen As Long
      Dim lngKwLen As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booMatch = False
      Let lngTextLen = VBA.Len(StrText)
      Let lngKwLen = VBA.Len(StrKeyword)
@@ -8667,19 +8334,18 @@ Private Function res_util__fnc_is_token_boundary( _
      End If
      Let res_util__fnc_is_token_boundary = booMatch
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strPrevCh = VBA.vbNullString
      Let strNextCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_unquote_sql_identifier( _
      ByVal StrIdentifier As String, _
      ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_unquote_sql_identifier"
      Dim vecParts() As String
      Dim strWork As String
@@ -8689,10 +8355,8 @@ Private Function res_util__fnc_unquote_sql_identifier( _
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strWork = VBA.Trim$(StrIdentifier)
      Let strOut = VBA.vbNullString
      Let strQuotes = VBA.Chr$(34)
@@ -8715,21 +8379,18 @@ Private Function res_util__fnc_unquote_sql_identifier( _
      End If
      Let res_util__fnc_unquote_sql_identifier = strOut
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecParts
      Let strWork = VBA.vbNullString
      Let strSeg = VBA.vbNullString
      Let strQuotes = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_strip_outer_parentheses( _
-     ByVal strExpr As String, _
-     ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_strip_outer_parentheses(ByVal strExpr As String, ByRef StrError As String) As String
+
      Const sFn As String = "res_util__fnc_strip_outer_parentheses"
      Dim strWork As String
      Dim strCh As String
@@ -8739,10 +8400,8 @@ Private Function res_util__fnc_strip_outer_parentheses( _
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strWork = VBA.Trim$(strExpr)
      Do While VBA.Left$(strWork, 1) = "(" And VBA.Right$(strWork, 1) = ")"
           Let lngDepth = 0&
@@ -8774,19 +8433,16 @@ Private Function res_util__fnc_strip_outer_parentheses( _
      Loop
      Let res_util__fnc_strip_outer_parentheses = strWork
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strWork = VBA.vbNullString
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_strip_sql_comments( _
-     ByVal StrSqlText As String, _
-     ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_strip_sql_comments(ByVal StrSqlText As String, ByRef StrError As String) As String
+
      Const sFn As String = "res_util__fnc_strip_sql_comments"
      Dim strOut As String
      Dim strCh As String
@@ -8797,10 +8453,8 @@ Private Function res_util__fnc_strip_sql_comments( _
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngLen = VBA.Len(StrSqlText)
      Let strOut = VBA.vbNullString
      Let booInQuote = False
@@ -8855,20 +8509,17 @@ Private Function res_util__fnc_strip_sql_comments( _
      Loop
      Let res_util__fnc_strip_sql_comments = strOut
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strOut = VBA.vbNullString
      Let strCh = VBA.vbNullString
      Let strNextCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_validate_lexical_integrity( _
-     ByVal StrSqlText As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_validate_lexical_integrity(ByVal StrSqlText As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_util__fnc_validate_lexical_integrity"
      Dim strCh As String
      Dim booInQuote As Boolean
@@ -8877,10 +8528,8 @@ Private Function res_util__fnc_validate_lexical_integrity( _
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booInQuote = False
      Let booPass = True
      Let lngDepth = 0&
@@ -8919,18 +8568,15 @@ Private Function res_util__fnc_validate_lexical_integrity( _
 
      Let res_util__fnc_validate_lexical_integrity = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_normalize_whitespace( _
-     ByVal StrSqlText As String, _
-     ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_normalize_whitespace(ByVal StrSqlText As String, ByRef StrError As String) As String
+
      Const sFn As String = "res_util__fnc_normalize_whitespace"
      Dim strOut As String
      Dim strCh As String
@@ -8939,10 +8585,8 @@ Private Function res_util__fnc_normalize_whitespace( _
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strOut = VBA.vbNullString
      Let booInQuote = False
      Let booLastSpace = True
@@ -8970,21 +8614,20 @@ Private Function res_util__fnc_normalize_whitespace( _
      Next i
      Let res_util__fnc_normalize_whitespace = VBA.Trim$(strOut)
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strOut = VBA.vbNullString
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_find_keyword_top_level( _
      ByVal StrText As String, _
      ByVal StrKeyword As String, _
      ByVal lngStartPos As Long, _
      ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_find_keyword_top_level"
      Dim strCh As String
      Dim strCand As String
@@ -8997,10 +8640,8 @@ Private Function res_util__fnc_find_keyword_top_level( _
      Dim lngFound As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngKwLen = VBA.Len(StrKeyword)
      Let lngTextLen = VBA.Len(StrText)
      Let booInQuote = False
@@ -9038,22 +8679,21 @@ Private Function res_util__fnc_find_keyword_top_level( _
      Next i
      Let res_util__fnc_find_keyword_top_level = lngFound
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
      Let strCand = VBA.vbNullString
      Let strPrevCh = VBA.vbNullString
      Let strNextCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_find_top_level_symbol( _
      ByVal StrText As String, _
      ByVal StrSymbol As String, _
      ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_find_top_level_symbol"
      Dim strCh As String
      Dim booInQuote As Boolean
@@ -9063,10 +8703,8 @@ Private Function res_util__fnc_find_top_level_symbol( _
      Dim lngFound As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngSymLen = VBA.Len(StrSymbol)
      Let lngTextLen = VBA.Len(StrText)
      Let booInQuote = False
@@ -9094,19 +8732,18 @@ Private Function res_util__fnc_find_top_level_symbol( _
      Next i
      Let res_util__fnc_find_top_level_symbol = lngFound
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_split_top_level_by_delimiter( _
      ByVal StrText As String, _
      ByVal StrDelim As String, _
      ByRef StrError As String) As VBA.Collection
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_split_top_level_by_delimiter"
      Dim colRes As VBA.Collection
      Dim strCh As String
@@ -9117,10 +8754,8 @@ Private Function res_util__fnc_split_top_level_by_delimiter( _
      Dim lngSegStart As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colRes = New VBA.Collection
      Let lngDelimLen = VBA.Len(StrDelim)
      Let lngTextLen = VBA.Len(StrText)
@@ -9154,20 +8789,16 @@ Private Function res_util__fnc_split_top_level_by_delimiter( _
      Call colRes.Add(VBA.Trim$(VBA.Mid$(StrText, lngSegStart)))
      Set res_util__fnc_split_top_level_by_delimiter = colRes
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colRes = Nothing
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_split_top_level_by_keyword( _
-     ByVal StrText As String, _
-     ByVal StrKeyword As String, _
-     ByRef StrError As String) As VBA.Collection
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_split_top_level_by_keyword(ByVal StrText As String, ByVal StrKeyword As String, ByRef StrError As String) As VBA.Collection
+
      Const sFn As String = "res_util__fnc_split_top_level_by_keyword"
      Dim colRes As VBA.Collection
      Dim strSubCheck As String
@@ -9175,10 +8806,8 @@ Private Function res_util__fnc_split_top_level_by_keyword( _
      Dim lngCurStart As Long
      Dim lngKwLen As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colRes = New VBA.Collection
      Let lngKwLen = VBA.Len(StrKeyword)
      Let lngCurStart = 1&
@@ -9202,29 +8831,23 @@ Private Function res_util__fnc_split_top_level_by_keyword( _
      Call colRes.Add(VBA.Trim$(VBA.Mid$(StrText, lngCurStart)))
      Set res_util__fnc_split_top_level_by_keyword = colRes
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colRes = Nothing
      Let strSubCheck = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_first_positive_pos( _
-     ByVal VecPositions As Variant, _
-     ByVal LngFallbackVal As Long, _
-     ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_first_positive_pos(ByVal VecPositions As Variant, ByVal LngFallbackVal As Long, ByRef StrError As String) As Long
+
      Const sFn As String = "res_util__fnc_first_positive_pos"
      Dim varPos As Variant
      Dim lngBest As Long
      Dim lngCur As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngBest = LngFallbackVal
      If VBA.IsArray(VecPositions) Then
           For Each varPos In VecPositions
@@ -9236,28 +8859,23 @@ Private Function res_util__fnc_first_positive_pos( _
      End If
      Let res_util__fnc_first_positive_pos = lngBest
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let varPos = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_find_first_join_keyword( _
-     ByVal StrText As String, _
-     ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_find_first_join_keyword(ByVal StrText As String, ByRef StrError As String) As Long
+
      Const sFn As String = "res_util__fnc_find_first_join_keyword"
      Dim vecKeywords As Variant
      Dim varKw As Variant
      Dim lngPos As Long
      Dim lngBest As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecKeywords = VBA.Array("INNER JOIN", "LEFT OUTER JOIN", "LEFT JOIN", _
                                  "RIGHT OUTER JOIN", "RIGHT JOIN", "FULL OUTER JOIN", _
                                  "FULL JOIN", "CROSS JOIN", "JOIN")
@@ -9273,21 +8891,20 @@ Private Function res_util__fnc_find_first_join_keyword( _
      Next varKw
      Let res_util__fnc_find_first_join_keyword = lngBest
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecKeywords = Empty
      Let varKw = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_find_keyword_deep( _
      ByVal StrText As String, _
      ByVal StrKeyword As String, _
      ByVal lngStartPos As Long, _
      ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_find_keyword_deep"
      Dim strCh As String
      Dim strCand As String
@@ -9299,10 +8916,8 @@ Private Function res_util__fnc_find_keyword_deep( _
      Dim lngFound As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngKwLen = VBA.Len(StrKeyword)
      Let lngTextLen = VBA.Len(StrText)
      Let booInQuote = False
@@ -9333,22 +8948,18 @@ Private Function res_util__fnc_find_keyword_deep( _
      Next i
      Let res_util__fnc_find_keyword_deep = lngFound
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
      Let strCand = VBA.vbNullString
      Let strPrevCh = VBA.vbNullString
      Let strNextCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_find_matching_close_paren( _
-     ByVal StrText As String, _
-     ByVal LngOpenPos As Long, _
-     ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_find_matching_close_paren(ByVal StrText As String, ByVal LngOpenPos As Long, ByRef StrError As String) As Long
+
      Const sFn As String = "res_util__fnc_find_matching_close_paren"
      Dim strCh As String
      Dim booInQuote As Boolean
@@ -9357,10 +8968,8 @@ Private Function res_util__fnc_find_matching_close_paren( _
      Dim lngFound As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngDepth = 0&
      Let lngTextLen = VBA.Len(StrText)
      Let booInQuote = False
@@ -9388,25 +8997,22 @@ Private Function res_util__fnc_find_matching_close_paren( _
      Next i
      Let res_util__fnc_find_matching_close_paren = lngFound
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_get_open_workbooks_list(Optional ByRef StrErrorMsg As String) As String
 
-    ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_get_open_workbooks_list"
      Dim wb As Excel.Workbook
      Dim resultList As String
      Dim booPass As Boolean
 
-    ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-    ' VARIABLES ASIGNATION ZONE --------------------------------
      Let resultList = vbNullString
      Let booPass = True
 
@@ -9425,33 +9031,27 @@ Private Function res_util__fnc_get_open_workbooks_list(Optional ByRef StrErrorMs
           Next wb
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      If Not wb Is Nothing Then Set wb = Nothing
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_util__fnc_get_open_workbooks_list = resultList
      Call xsa_core__prc_error_raise(sFn, "Runtime Error (Workbooks) " & CStr(Err.Number) & ": " & VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_get_worksheets_list( _
-     ByVal strWorkbookName As String, _
-     Optional ByRef StrErrorMsg As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_get_worksheets_list(ByVal strWorkbookName As String, Optional ByRef StrErrorMsg As String) As String
+
      Const sFn As String = "res_util__fnc_get_worksheets_list"
      Dim targetWb As Excel.Workbook
      Dim Ws As Excel.Worksheet
      Dim resultList As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strWorkbookName = VBA.Trim$(strWorkbookName)
      Let resultList = vbNullString
      Let booPass = True
 
-     ' Default to ThisWorkbook if no name is provided, or locate the specified workbook
      If VBA.Len(strWorkbookName) > 0 Then
           On Error Resume Next
           Set targetWb = Application.Workbooks(strWorkbookName)
@@ -9463,7 +9063,6 @@ Private Function res_util__fnc_get_worksheets_list( _
           Let booPass = False
      End If
 
-     ' Iterate strictly through Worksheets (excludes Chart sheets)
      If booPass Then
           For Each Ws In targetWb.Worksheets
                If Len(resultList) > 0 Then
@@ -9474,20 +9073,19 @@ Private Function res_util__fnc_get_worksheets_list( _
           Next Ws
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      If Not targetWb Is Nothing Then Set targetWb = Nothing
      If Not Ws Is Nothing Then Set Ws = Nothing
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_util__fnc_get_worksheets_list = resultList
      Call xsa_core__prc_error_raise(sFn, "Runtime Error (Worksheets) " & CStr(Err.Number) & ": " & VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_get_worksheet_tables_list( _
      ByVal StrWorksheetName As String, _
      Optional ByVal strWorkbookName As String = vbNullString, _
      Optional ByRef StrErrorMsg As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_get_worksheet_tables_list"
      Dim targetWb As Excel.Workbook
      Dim targetWs As Excel.Worksheet
@@ -9495,10 +9093,8 @@ Private Function res_util__fnc_get_worksheet_tables_list( _
      Dim resultList As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let StrWorksheetName = Trim$(StrWorksheetName)
      Let strWorkbookName = Trim$(strWorkbookName)
      Let resultList = vbNullString
@@ -9509,7 +9105,6 @@ Private Function res_util__fnc_get_worksheet_tables_list( _
           Let booPass = False
      End If
 
-     ' Locate the target workbook (defaults to ActiveWorkbook if omitted)
      If booPass Then
           If VBA.Len(strWorkbookName) = 0 Then
                Set targetWb = ActiveWorkbook
@@ -9525,7 +9120,6 @@ Private Function res_util__fnc_get_worksheet_tables_list( _
           End If
      End If
 
-     ' Locate the target worksheet inside the resolved workbook
      If booPass Then
           On Error Resume Next
           Set targetWs = targetWb.Worksheets(StrWorksheetName)
@@ -9554,15 +9148,15 @@ Private Function res_util__fnc_get_worksheet_tables_list( _
           Next Tbl
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Let res_util__fnc_get_worksheet_tables_list = resultList
-     ' CLEANUP ZONE ---------------------------------------------
      If Not targetWs Is Nothing Then Set targetWs = Nothing
      If Not targetWb Is Nothing Then Set targetWb = Nothing
      If Not Tbl Is Nothing Then Set Tbl = Nothing
      Call xsa_core__prc_error_raise(sFn, "Runtime Error (Tables) " & CStr(Err.Number) & ": " & VBA.Err.Description)
 
 End Function
+
 Private Sub res_util__prc_classify_and_push_token( _
      ByRef vecTokens() As TSqlToken, _
      ByRef lngCount As Long, _
@@ -9578,20 +9172,16 @@ Private Sub res_util__prc_classify_and_push_token( _
      ByRef booInWithHeader As Boolean, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__prc_classify_and_push_token"
      Dim strUp As String
      Dim StrType As String
      Dim booIsCteRef As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strUp = VBA.UCase$(StrRawTok)
      Let booIsCteRef = False
 
-     ' Classify pure single-quoted strings as literals unless in table position
      If booHadQuoteOrBracket And VBA.Left$(StrRawTok, 1) = "'" And _
         VBA.Right$(StrRawTok, 1) = "'" And _
         StrPrevUpper <> "FROM" And StrPrevUpper <> "JOIN" And _
@@ -9626,13 +9216,11 @@ Private Sub res_util__prc_classify_and_push_token( _
                     If VBA.IsNumeric(StrRawTok) Then
                          Let StrType = "LITERAL_NUMBER"
                     ElseIf booInWithHeader And lngDepth = 0& And (StrPrevUpper = "WITH" Or StrPrevUpper = ",") Then
-                         ' Register declared CTE name in active query scope
                          Let StrType = "CTE_NAME"
                          Let strDeclaredCtes = strDeclaredCtes & strUp & "|"
                     ElseIf StrPrevUpper = "AS" Then
                          Let StrType = "ALIAS"
                     ElseIf StrPrevUpper = "FROM" Or StrPrevUpper = "JOIN" Or StrPrevUpper = "INTO" Or StrPrevUpper = "UPDATE" Then
-                         ' Distinguish virtual CTE reference from physical Excel table
                          Let booIsCteRef = (VBA.InStr(1, strDeclaredCtes, "|" & strUp & "|", vbTextCompare) > 0)
                          If booIsCteRef Then
                               Let StrType = "CTE_REF"
@@ -9649,20 +9237,20 @@ Private Sub res_util__prc_classify_and_push_token( _
           End Select
      End If
 
-     ' Push classified token into pre-allocated dynamic token array
      Call res_util__prc_append_token( _
           vecTokens, lngCount, lngCap, StrRawTok, StrType, _
           StrSection, lngDepth, lngStartPos, lngEndPos, StrError)
      Let StrPrevUpper = strUp
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strUp = VBA.vbNullString
      Let StrType = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
+
 Private Sub res_util__prc_append_token( _
      ByRef vecTokens() As TSqlToken, _
      ByRef lngCount As Long, _
@@ -9675,7 +9263,6 @@ Private Sub res_util__prc_append_token( _
      ByVal lngEndPos As Long, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__prc_append_token"
      Const C_STRTYPE As String = "TABLE_NAME"
      Dim LstTargetTable As Excel.ListObject
@@ -9686,17 +9273,14 @@ Private Sub res_util__prc_append_token( _
      Dim booHasRefs As Boolean
      Dim booExtracted As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strWbkName = VBA.vbNullString
      Let StrWstName = VBA.vbNullString
      Let strTblName = StrText
      Let booHasRefs = False
      Let booExtracted = False
 
-     ' 1. Extract workbook, worksheet, and table parts directly for TABLE_NAME tokens
      If StrType = C_STRTYPE Then
           Let booExtracted = res_atom__fnc_table_name_extract_reference_parts(StrText, strWbkName, StrWstName, strTblName, LstTargetTable, StrError)
           If booExtracted Then
@@ -9706,17 +9290,14 @@ Private Sub res_util__prc_append_token( _
           End If
      End If
 
-     ' 2. Remove surrounding SQL/Excel identifier quotes or brackets
      Let strCleanVal = res_util__fnc_unquote_sql_identifier(strTblName, StrError)
 
-     ' 3. Expand token buffer capacity exponentially when full
      Let lngCount = lngCount + 1&
      If lngCount > lngCap Then
           Let lngCap = lngCap * 2&
           ReDim Preserve vecTokens(1 To lngCap)
      End If
 
-     ' 4. Populate TSqlToken structure fields (TokenText preserves raw text for A5 offset replacement)
      Let vecTokens(lngCount).TokenIndex = lngCount
      Let vecTokens(lngCount).TokenText = strTblName
      Let vecTokens(lngCount).TokenType = StrType
@@ -9725,24 +9306,23 @@ Private Sub res_util__prc_append_token( _
      Let vecTokens(lngCount).parenDepth = lngDepth
      Let vecTokens(lngCount).Position = lngEndPos
 
-     ' Populate Excel reference metadata fields for table tokens
      If StrType = C_STRTYPE Then
           Let vecTokens(lngCount).TokenRawTableName = StrText
 
           Call res_util__prc_push_table_ref(StrText, strWbkName, StrWstName, strCleanVal, LstTargetTable, booHasRefs)
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strWbkName = VBA.vbNullString
      Let StrWstName = VBA.vbNullString
      Let strTblName = VBA.vbNullString
      Let strCleanVal = VBA.vbNullString
      If Not LstTargetTable Is Nothing Then Set LstTargetTable = Nothing
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub res_util__prc_push_table_ref( _
      ByVal StrRawRef As String, _
      ByVal strWbkName As String, _
@@ -9751,19 +9331,15 @@ Private Sub res_util__prc_push_table_ref( _
      ByVal TargetListObject As Excel.ListObject, _
      ByVal booHasRefs As Boolean)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__prc_push_table_ref"
      Dim booExists As Boolean
      Dim lngIdx As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booExists = False
      Let lngIdx = 1&
 
-     ' Check if table reference is already registered in current query scope
      Do While (lngIdx <= m_lngTableRefCount) And (Not booExists)
           If (VBA.StrComp(m_vecTableRefs(lngIdx).TableName, strTblName, vbTextCompare) = 0&) And _
              (VBA.StrComp(m_vecTableRefs(lngIdx).WorksheetName, StrWstName, vbTextCompare) = 0&) And _
@@ -9787,16 +9363,13 @@ Private Sub res_util__prc_push_table_ref( _
           Let m_vecTableRefs(m_lngTableRefCount).IsResolved = Not (TargetListObject Is Nothing)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
-Private Function res_util__fnc_matrix_2d_normalize( _
-     ByRef VecInputMatrix As Variant, _
-     ByRef VecOutRows2D As Variant, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_util__fnc_matrix_2d_normalize(ByRef VecInputMatrix As Variant, ByRef VecOutRows2D As Variant, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_util__fnc_matrix_2d_normalize"
      Dim vecTemp2D() As Variant
      Dim booPass As Boolean
@@ -9808,14 +9381,11 @@ Private Function res_util__fnc_matrix_2d_normalize( _
      Dim lngR As Long
      Dim lngC As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let VecOutRows2D = Empty
 
-     ' 1. Validate non-empty array/matrix structure and determine dimensions
      If VBA.IsEmpty(VecInputMatrix) Or (Not VBA.IsArray(VecInputMatrix)) Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -9824,7 +9394,6 @@ Private Function res_util__fnc_matrix_2d_normalize( _
           Let lngDim = res_util__fnc_array_dimension(VecInputMatrix)
      End If
 
-     ' 2. Project 1D Array (vector) or 2D Matrix into strict 1-based 2D Matrix
      If booPass Then
           If lngDim = 2& Then
                Let lngLowR = LBound(VecInputMatrix, 1&)
@@ -9847,7 +9416,6 @@ Private Function res_util__fnc_matrix_2d_normalize( _
                End If
 
           ElseIf lngDim = 1& Then
-               ' Single 1D Array (vector) -> promote to 1xN 2D Matrix
                Let lngLowC = LBound(VecInputMatrix)
                Let lngCols = UBound(VecInputMatrix) - lngLowC + 1&
 
@@ -9870,7 +9438,7 @@ Private Function res_util__fnc_matrix_2d_normalize( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let VecOutRows2D = Empty
@@ -9880,11 +9448,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_util__fnc_matrix_2d_normalize = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Erase vecTemp2D
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
+
 Private Function res_util__fnc_match_regex_core( _
      ByVal StrSrc As String, _
      ByVal LngSIdx As Long, _
@@ -9892,7 +9462,6 @@ Private Function res_util__fnc_match_regex_core( _
      ByVal LngPIdx As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_match_regex_core"
      Dim strTok As String
      Dim strNextQuant As String
@@ -9903,10 +9472,8 @@ Private Function res_util__fnc_match_regex_core( _
      Dim lngNextPIdx As Long
      Dim lngConsume As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngSLen = VBA.Len(StrSrc)
      Let lngPLen = VBA.Len(StrPat)
      Let booMatched = False
@@ -9979,15 +9546,15 @@ Private Function res_util__fnc_match_regex_core( _
 
      Let res_util__fnc_match_regex_core = booMatched
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strTok = VBA.vbNullString
      Let strNextQuant = VBA.vbNullString
      Let StrAtom = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub res_util__prc_extract_regex_atom( _
      ByVal StrPat As String, _
      ByVal lngPos As Long, _
@@ -9995,17 +9562,14 @@ Private Sub res_util__prc_extract_regex_atom( _
      ByRef LngNextPos As Long, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__prc_extract_regex_atom"
      Dim strCh As String
      Dim strEsc As String
      Dim lngLen As Long
      Dim lngClose As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngLen = VBA.Len(StrPat)
      Let strCh = VBA.Mid$(StrPat, lngPos, 1)
      Let strEsc = VBA.Chr$(92)
@@ -10033,20 +9597,16 @@ Private Sub res_util__prc_extract_regex_atom( _
           Let LngNextPos = lngPos + 1&
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
      Let strEsc = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
-Private Function res_util__fnc_match_single_atom( _
-     ByVal strChar As String, _
-     ByVal StrAtom As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_match_single_atom(ByVal strChar As String, ByVal StrAtom As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_util__fnc_match_single_atom"
      Dim strSetSpec As String
      Dim strLow As String
@@ -10057,10 +9617,8 @@ Private Function res_util__fnc_match_single_atom( _
      Dim lngCode As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booInSet = False
      If StrAtom = "ANY_CHAR" Then
           Let booInSet = True
@@ -10104,21 +9662,17 @@ Private Function res_util__fnc_match_single_atom( _
 
      Let res_util__fnc_match_single_atom = booInSet
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strSetSpec = VBA.vbNullString
      Let strLow = VBA.vbNullString
      Let strHigh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_compare_typed_values( _
-     ByVal VarA As Variant, _
-     ByVal VarB As Variant, _
-     ByRef StrError As String) As Integer
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_compare_typed_values(ByVal VarA As Variant, ByVal VarB As Variant, ByRef StrError As String) As Integer
+
      Const sFn As String = "res_util__fnc_compare_typed_values"
      Dim datA As Date
      Dim datB As Date
@@ -10126,10 +9680,8 @@ Private Function res_util__fnc_compare_typed_values( _
      Dim dblB As Double
      Dim intRes As Integer
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If VBA.IsNull(VarA) And VBA.IsNull(VarB) Then
           Let intRes = 0
      ElseIf VBA.IsNull(VarA) Then
@@ -10168,24 +9720,18 @@ Private Function res_util__fnc_compare_typed_values( _
 
      Let res_util__fnc_compare_typed_values = intRes
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_normalize_key_token( _
-     ByVal varVal As Variant, _
-     ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_normalize_key_token(ByVal varVal As Variant, ByRef StrError As String) As String
+
      Const sFn As String = "res_util__fnc_normalize_key_token"
      Dim strTok As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If VBA.IsNull(varVal) Or VBA.IsEmpty(varVal) Then
           Let strTok = "NULL"
      ElseIf VBA.IsDate(varVal) Then
@@ -10198,13 +9744,13 @@ Private Function res_util__fnc_normalize_key_token( _
 
      Let res_util__fnc_normalize_key_token = strTok
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strTok = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_eval_case_expr( _
      ByVal StrCaseExpr As String, _
      ByRef vecHeaders As Variant, _
@@ -10212,7 +9758,6 @@ Private Function res_util__fnc_eval_case_expr( _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_eval_case_expr"
      Dim colBranches As VBA.Collection
      Dim strBody As String
@@ -10226,10 +9771,8 @@ Private Function res_util__fnc_eval_case_expr( _
      Dim lngThenPos As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booMatched = False
      Let strBody = VBA.Trim$(VBA.Mid$(StrCaseExpr, 6&, VBA.Len(StrCaseExpr) - 9&))
      Let lngElsePos = res_util__fnc_find_keyword_top_level(strBody, "ELSE", 1&, StrError)
@@ -10268,7 +9811,7 @@ Private Function res_util__fnc_eval_case_expr( _
           Let res_util__fnc_eval_case_expr = res_asset__fnc_evaluate_scalar_expr(strElseExpr, vecHeaders, VecRowVals, StrCipherKey, StrError)
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colBranches = Nothing
      Let strBody = VBA.vbNullString
      Let strElseExpr = VBA.vbNullString
@@ -10277,10 +9820,10 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strCond = VBA.vbNullString
      Let strValExpr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_eval_function_call( _
      ByVal StrFnName As String, _
      ByVal StrArgList As String, _
@@ -10289,7 +9832,6 @@ Private Function res_util__fnc_eval_function_call( _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__fnc_eval_function_call"
      Dim colArgs As VBA.Collection
      Dim varRes As Variant
@@ -10304,7 +9846,6 @@ Private Function res_util__fnc_eval_function_call( _
      Dim lngDec As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let varRes = Null
@@ -10318,7 +9859,6 @@ Private Function res_util__fnc_eval_function_call( _
           Let booPass = (VBA.LenB(StrError) = 0&)
      End If
 
-     ' 1. Validate arity against m_udtFnCatalog in O(1) when registered
      If booPass And res_util__fnc_native_dict_exists(m_udtFnIndexDict, strCanonName, StrError) Then
           Let lngSpecIdx = VBA.CLng(res_util__fnc_native_dict_get(m_udtFnIndexDict, strCanonName, StrError))
           With m_udtFnCatalog(lngSpecIdx)
@@ -10329,7 +9869,6 @@ Private Function res_util__fnc_eval_function_call( _
           End With
      End If
 
-     ' 2. Dispatch function evaluation cleanly
      If booPass Then
           Select Case strCanonName
                Case "VERSION", "CURRENT_DB", "CURRENT_USER", "SESSION_TOKEN", "ENCDEC", "CHRTRAN"
@@ -10433,7 +9972,7 @@ Private Function res_util__fnc_eval_function_call( _
           End Select
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let varRes = Null
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -10445,12 +9984,10 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_find_lowest_binary_op( _
-     ByVal strExpr As String, _
-     ByRef StrFoundOp As String, _
-     ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+
+Private Function res_util__fnc_find_lowest_binary_op(ByVal strExpr As String, ByRef StrFoundOp As String, ByRef StrError As String) As Long
+
      Const sFn As String = "res_util__fnc_find_lowest_binary_op"
      Dim strCh As String
      Dim strPrevTrim As String
@@ -10463,10 +10000,8 @@ Private Function res_util__fnc_find_lowest_binary_op( _
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngBestPrec = 999&
      Let lngBestPos = 0&
      Let lngDepth = 0&
@@ -10508,30 +10043,27 @@ Private Function res_util__fnc_find_lowest_binary_op( _
      Next i
      Let res_util__fnc_find_lowest_binary_op = lngBestPos
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
      Let strPrevTrim = VBA.vbNullString
      Let strCurOp = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_apply_binary_op( _
      ByVal VarLhs As Variant, _
      ByVal VarRhs As Variant, _
      ByVal StrOpTok As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_apply_binary_op"
      Dim strLeft As String
      Dim strRight As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If StrOpTok = "||" Then
           If VBA.IsNull(VarLhs) Or VBA.IsEmpty(VarLhs) Then Let strLeft = VBA.vbNullString Else Let strLeft = VBA.CStr(VarLhs)
           If VBA.IsNull(VarRhs) Or VBA.IsEmpty(VarRhs) Then Let strRight = VBA.vbNullString Else Let strRight = VBA.CStr(VarRhs)
@@ -10560,21 +10092,20 @@ Private Function res_util__fnc_apply_binary_op( _
           End Select
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strLeft = VBA.vbNullString
      Let strRight = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_resolve_column_value( _
      ByVal strColRef As String, _
      ByRef vecHeaders As Variant, _
      ByRef VecRowVals As Variant, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_resolve_column_value"
      Dim strCleanRef As String
      Dim strShortName As String
@@ -10587,17 +10118,14 @@ Private Function res_util__fnc_resolve_column_value( _
      Dim lngHDot As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booFound = False
      Let strCleanRef = res_util__fnc_unquote_sql_identifier(VBA.Trim$(strColRef), StrError)
      Let lngHMin = LBound(vecHeaders)
      Let lngHMax = UBound(vecHeaders)
      Let lngVMin = LBound(VecRowVals)
 
-     ' 1. Exact match (supports alias.column or aggregate header like SUM(x))
      For c = lngHMin To lngHMax
           If VBA.StrComp(VBA.CStr(vecHeaders(c)), strCleanRef, VBA.vbTextCompare) = 0 Then
                Let res_util__fnc_resolve_column_value = VecRowVals(lngVMin + (c - lngHMin))
@@ -10606,7 +10134,6 @@ Private Function res_util__fnc_resolve_column_value( _
           End If
      Next c
 
-     ' 2. Suffix fallback match
      If Not booFound Then
           Let lngDotPos = VBA.InStr(1&, strCleanRef, ".")
           If lngDotPos > 0& Then
@@ -10631,30 +10158,25 @@ Private Function res_util__fnc_resolve_column_value( _
           Let StrError = sFn & ", Error (" & VBA.CStr(sqlErrColumnNotFound) & "): Unknown column identifier '" & strColRef & "'."
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanRef = VBA.vbNullString
      Let strShortName = VBA.vbNullString
      Let strHdrName = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_is_valid_sql_identifier( _
-     ByVal StrName As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function res_util__fnc_is_valid_sql_identifier(ByVal StrName As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "res_util__fnc_is_valid_sql_identifier"
      Dim strCh As String
      Dim booValid As Boolean
      Dim lngLen As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngLen = VBA.Len(StrName)
      Let booValid = (lngLen > 0&)
 
@@ -10668,13 +10190,13 @@ Private Function res_util__fnc_is_valid_sql_identifier( _
      Next i
      Let res_util__fnc_is_valid_sql_identifier = booValid
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCh = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_eval_atomic_predicate( _
      ByVal StrPred As String, _
      ByRef vecHeaders As Variant, _
@@ -10682,7 +10204,6 @@ Private Function res_util__fnc_eval_atomic_predicate( _
      ByVal StrCipherKey As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_eval_atomic_predicate"
      Dim colItems As VBA.Collection
      Dim vecRelOps As Variant
@@ -10694,7 +10215,7 @@ Private Function res_util__fnc_eval_atomic_predicate( _
      Dim strLhsExpr As String
      Dim strRhsExpr As String
      Dim strPattern As String
-     Dim StrCandidate As String
+     Dim strCandidate As String
      Dim strOp As String
      Dim booNot As Boolean
      Dim booRes As Boolean
@@ -10707,14 +10228,11 @@ Private Function res_util__fnc_eval_atomic_predicate( _
      Dim lngOpPos As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booDone = False
      Let booRes = False
 
-     ' 1. IS NOT NULL / IS NULL (Null-safe separated check to avoid VBA Error 94)
      Let lngPos = res_util__fnc_find_keyword_top_level(StrPred, "IS NOT NULL", 1&, StrError)
      If lngPos > 0& Then
           Let varLhsVal = res_asset__fnc_evaluate_scalar_expr(VBA.Left$(StrPred, lngPos - 1&), vecHeaders, VecRowVals, StrCipherKey, StrError)
@@ -10771,7 +10289,6 @@ Private Function res_util__fnc_eval_atomic_predicate( _
           End If
      End If
 
-     ' 3. NOT IN / IN
      If Not booDone Then
           Let booNot = False
           Let lngPos = res_util__fnc_find_keyword_top_level(StrPred, "NOT IN", 1&, StrError)
@@ -10803,7 +10320,6 @@ Private Function res_util__fnc_eval_atomic_predicate( _
           End If
      End If
 
-     ' 4. NOT LIKE / LIKE (Full RegEx Engine with Null-safe pattern guard)
      If Not booDone Then
           Let booNot = False
           Let lngPos = res_util__fnc_find_keyword_top_level(StrPred, "NOT LIKE", 1&, StrError)
@@ -10827,18 +10343,17 @@ Private Function res_util__fnc_eval_atomic_predicate( _
                Else
                     Let strPattern = VBA.CStr(varRhsVal)
                     If VBA.IsNull(varLhsVal) Or VBA.IsEmpty(varLhsVal) Then
-                         Let StrCandidate = VBA.vbNullString
+                         Let strCandidate = VBA.vbNullString
                     Else
-                         Let StrCandidate = VBA.CStr(varLhsVal)
+                         Let strCandidate = VBA.CStr(varLhsVal)
                     End If
-                    Let booMatched = res_asset__fnc_eval_like_regex(StrCandidate, strPattern, False, StrError)
+                    Let booMatched = res_asset__fnc_eval_like_regex(strCandidate, strPattern, False, StrError)
                     If booNot Then Let booRes = Not booMatched Else Let booRes = booMatched
                End If
                Let booDone = True
           End If
      End If
 
-     ' 5. Relational Operators: <>, !=, >=, <=, =, >, <
      If Not booDone Then
           Let vecRelOps = VBA.Array("<>", "!=", ">=", "<=", "=", ">", "<")
           For i = LBound(vecRelOps) To UBound(vecRelOps)
@@ -10872,7 +10387,7 @@ Private Function res_util__fnc_eval_atomic_predicate( _
 
      Let res_util__fnc_eval_atomic_predicate = booRes
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colItems = Nothing
      Let vecRelOps = Empty
      Let varLhsVal = Empty
@@ -10883,19 +10398,19 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strLhsExpr = VBA.vbNullString
      Let strRhsExpr = VBA.vbNullString
      Let strPattern = VBA.vbNullString
-     Let StrCandidate = VBA.vbNullString
+     Let strCandidate = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function res_util__fnc_buffer_to_matrix( _
      ByVal ColRowsBuffer As VBA.Collection, _
      ByRef vecHeaders As Variant, _
      ByVal lngTotalCols As Long, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_buffer_to_matrix"
      Dim vecOut() As Variant
      Dim vecRow As Variant
@@ -10905,10 +10420,8 @@ Private Function res_util__fnc_buffer_to_matrix( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If ColRowsBuffer Is Nothing Then
           Let lngRowCount = 0&
      Else
@@ -10932,29 +10445,26 @@ Private Function res_util__fnc_buffer_to_matrix( _
 
      Let res_util__fnc_buffer_to_matrix = vecOut
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecRow = Empty
      Erase vecOut
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_find_list_object( _
      ByVal WbkTarget As Excel.Workbook, _
      ByVal strTableName As String, _
      ByRef StrError As String) As Excel.ListObject
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_find_list_object"
      Dim wksSheet As Excel.Worksheet
      Dim lstObj As Excel.ListObject
      Dim strCleanName As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set res_util__fnc_find_list_object = Nothing
      Let strCleanName = res_util__fnc_unquote_sql_identifier(VBA.Trim$(strTableName), StrError)
 
@@ -10978,37 +10488,37 @@ Private Function res_util__fnc_find_list_object( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set wksSheet = Nothing
      Set lstObj = Nothing
      Let strCleanName = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_normalize_excel_cell_value( _
-     ByVal varVal As Variant, _
-     ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+
+
+
+Private Function res_util__fnc_normalize_excel_cell_value(ByVal varVal As Variant, ByRef StrError As String) As Variant
+
      Const sFn As String = "res_util__fnc_normalize_excel_cell_value"
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If VBA.IsNull(varVal) Or VBA.IsEmpty(varVal) Then
           Let res_util__fnc_normalize_excel_cell_value = Empty
      Else
           Let res_util__fnc_normalize_excel_cell_value = varVal
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
+
 Private Sub res_util__prc_excel_alternate_optimizations(ByVal BooActivate As Boolean)
     With Application
         Let .ScreenUpdating = BooActivate
@@ -11016,19 +10526,17 @@ Private Sub res_util__prc_excel_alternate_optimizations(ByVal BooActivate As Boo
         Let .Calculation = IIf(BooActivate, xlCalculationAutomatic, xlCalculationManual)
     End With
 End Sub
+
 Private Function res_util__fnc_count_word_in_string(ByVal StrStringSource As String, Optional ByVal StrNeedle As String = ";") As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_count_word_in_string"
      Dim StrCleanStringSource As String
      Dim StrCleanNeedle As String
      Dim lngInitialLen As Long, lngFinalLen As Long
      Dim lngTokens As Long, lngNeedle As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If VBA.Len(StrStringSource) <= 0 Or VBA.Len(StrNeedle) <= 0 Then
           Let res_util__fnc_count_word_in_string = -1
           Exit Function
@@ -11037,22 +10545,21 @@ Private Function res_util__fnc_count_word_in_string(ByVal StrStringSource As Str
      Let StrCleanStringSource = VBA.Trim(StrStringSource)
      Let StrCleanNeedle = VBA.Trim(StrNeedle)
 
-     ' Calculate
      Let lngNeedle = VBA.Len(StrCleanNeedle)
      Let lngInitialLen = VBA.Len(StrCleanStringSource)
      Let lngFinalLen = VBA.Len(VBA.Replace(StrCleanStringSource, StrCleanNeedle, VBA.vbNullString, Compare:=vbTextCompare))
 
-     ' Difference divided by searched text size gives the exactly number
      Let lngTokens = (lngInitialLen - lngFinalLen) / lngNeedle
 
      Let res_util__fnc_count_word_in_string = lngTokens
      Exit Function
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Let res_util__fnc_count_word_in_string = -1
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_count_first_word_in_blocks( _
      ByVal StrSource As String, _
      ByVal StrKeyword As String, _
@@ -11060,7 +10567,6 @@ Private Function res_util__fnc_count_first_word_in_blocks( _
      ByRef StrError As String, _
      Optional ByVal BooCaseSensitive As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_count_first_word_in_blocks"
      Dim vecBlocks() As String
      Dim strSanitizedSource As String
@@ -11077,10 +10583,8 @@ Private Function res_util__fnc_count_first_word_in_blocks( _
      Dim booTrimDone As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let LngOutCount = 0&
      Let StrError = VBA.vbNullString
@@ -11091,7 +10595,6 @@ Private Function res_util__fnc_count_first_word_in_blocks( _
           Let StrError = sFn & ": Target keyword cannot be empty."
      End If
 
-     ' 1. Smart edge sanitization: strip leading/trailing ";", Cr, Lf, Tab, and spaces
      If booPass Then
           Let strCleanKeyword = VBA.Trim$(StrKeyword)
           Let lngKwLen = VBA.Len(strCleanKeyword)
@@ -11120,12 +10623,10 @@ Private Function res_util__fnc_count_first_word_in_blocks( _
           Loop
      End If
 
-     ' 2. Split blocks safely ignoring quoted ";" via res_atom__fnc_split_sql_blocks
      If booPass And (VBA.Len(strSanitizedSource) > 0&) Then
           Let booPass = res_atom__fnc_split_sql_blocks(strSanitizedSource, vecBlocks, StrError)
      End If
 
-     ' 3. Mask literals & brackets per block and count whole-word matches
      If booPass And (VBA.Len(strSanitizedSource) > 0&) Then
           For lngIdx = LBound(vecBlocks) To UBound(vecBlocks)
                If booPass Then
@@ -11157,11 +10658,10 @@ Private Function res_util__fnc_count_first_word_in_blocks( _
           Next lngIdx
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let booPass = False
      Let res_util__fnc_count_first_word_in_blocks = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Erase vecBlocks
      Let strSanitizedSource = VBA.vbNullString
      Let strCurrentBlock = VBA.vbNullString
@@ -11172,6 +10672,7 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_remove_word_in_blocks( _
      ByVal StrSource As String, _
      ByVal StrKeyword As String, _
@@ -11180,7 +10681,6 @@ Private Function res_util__fnc_remove_word_in_blocks( _
      Optional ByVal BooCaseSensitive As Boolean = False, _
      Optional ByVal BooKeepFirstOccurrence As Boolean = True) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_remove_word_in_blocks"
      Dim vecBlocks() As String
      Dim strSanitizedSource As String
@@ -11203,10 +10703,8 @@ Private Function res_util__fnc_remove_word_in_blocks( _
      Dim booTrimDone As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let StrOutResult = VBA.vbNullString
      Erase vecBlocks
@@ -11216,7 +10714,6 @@ Private Function res_util__fnc_remove_word_in_blocks( _
           Let StrError = sFn & ": Target keyword cannot be empty."
      End If
 
-     ' 1. Smart edge sanitization: strip leading/trailing ";", Cr, Lf, Tab, and spaces
      If booPass Then
           If BooCaseSensitive Then
                Let lngCompareMode = VBA.vbBinaryCompare
@@ -11251,11 +10748,9 @@ Private Function res_util__fnc_remove_word_in_blocks( _
           Loop
      End If
 
-     ' 2. Split blocks safely ignoring quoted ";" via res_atom__fnc_split_sql_blocks
      If booPass And (VBA.Len(strSanitizedSource) > 0&) Then
           Let booPass = res_atom__fnc_split_sql_blocks(strSanitizedSource, vecBlocks, StrError)
      End If
-     ' 3. Scan each block preserving literals ('...', "...") and bracketed identifiers ([...])
      If booPass And (VBA.Len(strSanitizedSource) > 0&) Then
           For lngBlockIdx = LBound(vecBlocks) To UBound(vecBlocks)
                If booPass Then
@@ -11339,7 +10834,7 @@ Private Function res_util__fnc_remove_word_in_blocks( _
           Let StrOutResult = VBA.Join(vecBlocks, ";")
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecBlocks
      Let strSanitizedSource = VBA.vbNullString
      Let strCurrentBlock = VBA.vbNullString
@@ -11350,19 +10845,18 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strNextChar = VBA.vbNullString
      Let strQuoteChar = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      If VBA.Err.Number <> 0& Then Let booPass = False
      Let res_util__fnc_remove_word_in_blocks = booPass
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_concat_2D( _
      ByRef vecSrc As Variant, _
      ByRef VecAdd As Variant, _
      ByVal Axis As En_XSA_ARRAY_CONCAT_AXIS, _
      Optional ByRef StrErrorMsg As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__fnc_array_concat_2D"
      Dim VecAux0 As Variant
      Dim srcRows As Long, srcCols As Long
@@ -11373,7 +10867,6 @@ Private Function res_util__fnc_array_concat_2D( _
      Dim isSrcArr As Boolean
      Dim isAddArr As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let res_util__fnc_array_concat_2D = Empty
@@ -11381,7 +10874,6 @@ Private Function res_util__fnc_array_concat_2D( _
      Let isSrcArr = VBA.IsArray(vecSrc)
      Let isAddArr = VBA.IsArray(VecAdd)
 
-     ' 1. Handle cases where one or both inputs are not arrays
      If Not isSrcArr And Not isAddArr Then
           Let StrErrorMsg = sFn & ", Concatenation Error: Neither input is a valid array."
           Exit Function
@@ -11393,7 +10885,6 @@ Private Function res_util__fnc_array_concat_2D( _
           Exit Function
      End If
 
-     ' Validate dimensions (both must be 2D arrays or normalized safely)
      Let isSrcArr = VBA.IsEmpty(vecSrc)
      Let isAddArr = VBA.IsEmpty(VecAdd)
 
@@ -11408,16 +10899,13 @@ Private Function res_util__fnc_array_concat_2D( _
           Exit Function
      End If
 
-     ' We calculate rows and columns using UBound/LBound bounds defensively
      Let srcRows = res_util__fnc_array_get_rows(vecSrc)
      Let srcCols = res_util__fnc_array_get_cols(vecSrc)
 
      Let addRows = res_util__fnc_array_get_rows(VecAdd)
      Let addCols = res_util__fnc_array_get_cols(VecAdd)
 
-     ' 2. Evaluate Concatenation Axis Rules
      If Axis = xsaConcatByRows Then
-          ' Rule: Column counts must match exactly for vertical row stacking
           If srcCols <> addCols Then
                Let StrErrorMsg = "Concatenation Error: Column dimensions do not match for vertical concatenation (Src Cols: " & srcCols & ", Add Cols: " & addCols & ")."
                Exit Function
@@ -11427,14 +10915,12 @@ Private Function res_util__fnc_array_concat_2D( _
           Let totalCols = srcCols
           ReDim VecAux0(1 To totalRows, 1 To totalCols)
 
-          ' Fill Source Rows
           For r = 1 To srcRows
                For c = 1 To srcCols
                     Let VecAux0(r, c) = vecSrc(LBound(vecSrc, 1) + r - 1, LBound(vecSrc, 2) + c - 1)
                Next c
           Next r
 
-          ' Fill Additional Rows
           For r = 1 To addRows
                For c = 1 To addCols
                     Let VecAux0(srcRows + r, c) = VecAdd(LBound(VecAdd, 1) + r - 1, LBound(VecAdd, 2) + c - 1)
@@ -11442,7 +10928,6 @@ Private Function res_util__fnc_array_concat_2D( _
           Next r
 
      ElseIf Axis = xsaConcatByColumns Then
-          ' Rule: Row counts must match exactly for horizontal side-by-side appending
           If srcRows <> addRows Then
                Let StrErrorMsg = sFn & ", Concatenation Error: Row dimensions do not match for horizontal concatenation (Src Rows: " & srcRows & ", Add Rows: " & addRows & ")."
                Exit Function
@@ -11452,14 +10937,12 @@ Private Function res_util__fnc_array_concat_2D( _
           Let totalCols = srcCols + addCols
           ReDim VecAux0(1 To totalRows, 1 To totalCols)
 
-          ' Fill Source Columns
           For r = 1 To srcRows
                For c = 1 To srcCols
                     Let VecAux0(r, c) = vecSrc(LBound(vecSrc, 1) + r - 1, LBound(vecSrc, 2) + c - 1)
                Next c
           Next r
 
-          ' Fill Additional Columns side-by-side
           For r = 1 To addRows
                For c = 1 To addCols
                     Let VecAux0(r, srcCols + c) = VecAdd(LBound(VecAdd, 1) + r - 1, LBound(VecAdd, 2) + c - 1)
@@ -11471,87 +10954,76 @@ Private Function res_util__fnc_array_concat_2D( _
           Exit Function
      End If
 
-     ' CLEANUP ZONE ---------------------------------------------
      Let res_util__fnc_array_concat_2D = VecAux0
      Exit Function
 
-EH:      ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Let VecAux0 = Empty
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_get_cols(ByRef VecArr As Variant) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_array_get_cols"
      Dim lngCols As Long
      Dim lngDim As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngCols = 0&
      Let lngDim = res_util__fnc_array_dimension(VecArr)
 
-     ' 1. Resolve column count strictly by validated dimension count
      If lngDim = 1& Then
           Let lngCols = -1&
      ElseIf lngDim >= 2& Then
           Let lngCols = (UBound(VecArr, 2&) - LBound(VecArr, 2&) + 1&)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let lngCols = 0&
      Let res_util__fnc_array_get_cols = lngCols
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_get_rows(ByRef VecArr As Variant) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_array_get_rows"
      Dim lngRows As Long
      Dim lngDim As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngRows = 0&
      Let lngDim = res_util__fnc_array_dimension(VecArr)
 
-     ' 1. Resolve Dimension 1 size only when array is allocated (lngDim >= 1)
      If lngDim >= 1& Then
           Let lngRows = (UBound(VecArr, 1&) - LBound(VecArr, 1&) + 1&)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let lngRows = 0&
      Let res_util__fnc_array_get_rows = lngRows
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_2D_to_base_zero(ByRef VecInput As Variant) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
-     ' Convierte cualquier arreglo (1D o 2D, Base 1 o Base 0) a una Matriz 2D Base 0
      Const sFn As String = "res_util__fnc_array_2D_to_base_zero"
      Dim vecResult As Variant
      Dim lngR As Long, lngC As Long
      Dim lngLB1 As Long, lngUB1 As Long
      Dim lngLB2 As Long, lngUB2 As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo Is1D
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngLB2 = LBound(VecInput, 2)
      Let lngUB2 = UBound(VecInput, 2)
      Let lngLB1 = LBound(VecInput, 1)
      Let lngUB1 = UBound(VecInput, 1)
 
-     ' Es 2D
      ReDim vecResult(0 To (lngUB1 - lngLB1), 0 To (lngUB2 - lngLB2))
      For lngR = lngLB1 To lngUB1
          For lngC = lngLB2 To lngUB2
@@ -11562,7 +11034,6 @@ Private Function res_util__fnc_array_2D_to_base_zero(ByRef VecInput As Variant) 
      Exit Function
 
 Is1D:
-     ' Es 1D -> Convertir a 2D de 1 Fila (0, N)
      On Error GoTo EH
      Let lngLB1 = LBound(VecInput, 1)
      Let lngUB1 = UBound(VecInput, 1)
@@ -11574,26 +11045,22 @@ Is1D:
      Exit Function
 
 EH:
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_dimension(ByVal ArrTarget As Variant) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_array_dimension"
      Const C_MAX_VBA_DIMS As Long = 60&
      Dim lngDimensions As Long
      Dim lngDummy As Long
      Dim lngCount As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngDimensions = 0&
 
-     ' 1. Probe dimensions bounded strictly by VBA's 60-dimension compiler limit
      If VBA.IsArray(ArrTarget) Then
           On Error Resume Next
           For lngCount = 1& To C_MAX_VBA_DIMS
@@ -11608,15 +11075,15 @@ Private Function res_util__fnc_array_dimension(ByVal ArrTarget As Variant) As Lo
           On Error GoTo EH
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let lngDimensions = 0&
      Let res_util__fnc_array_dimension = lngDimensions
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_clone_to_typed_as_string_2D(ByRef vecSrc As Variant) As String()
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__fnc_array_clone_to_typed_as_string_2D"
      Dim VecAux0() As String
      Dim lngDim As Long
@@ -11627,13 +11094,10 @@ Private Function res_util__fnc_array_clone_to_typed_as_string_2D(ByRef vecSrc As
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let lngDim = res_util__fnc_array_dimension(vecSrc)
 
-     ' 1. Handle 1D String/Variant vectors (pVecMessage, pVecAllQueries, pVecWrongQueries)
      If lngDim = 1& Then
           Let lngLB1 = LBound(vecSrc, 1&)
           Let srcRows = UBound(vecSrc, 1&) - lngLB1 + 1&
@@ -11644,7 +11108,6 @@ Private Function res_util__fnc_array_clone_to_typed_as_string_2D(ByRef vecSrc As
                Next r
           End If
 
-     ' 2. Handle 2D String/Variant matrices (pVecQueriesV)
      ElseIf lngDim >= 2& Then
           Let lngLB1 = LBound(vecSrc, 1&)
           Let lngLB2 = LBound(vecSrc, 2&)
@@ -11660,21 +11123,19 @@ Private Function res_util__fnc_array_clone_to_typed_as_string_2D(ByRef vecSrc As
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Erase VecAux0
      Let res_util__fnc_array_clone_to_typed_as_string_2D = VecAux0
 
-     ' CLEANUP ZONE ------------------------------------------------
      Erase VecAux0
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_array_token_is_empty(ByRef arr() As TSqlToken) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Dim upper_bound As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error Resume Next
      Let upper_bound = UBound(arr) * 1&
 
@@ -11685,16 +11146,15 @@ Private Function res_util__fnc_array_token_is_empty(ByRef arr() As TSqlToken) As
           Let res_util__fnc_array_token_is_empty = False
      End If
 
-     ' CLEANUP ZONE ---------------------------------------------
      On Error GoTo 0
 
 End Function
-Private Function res_util__fnc_mask_literals( _
-     ByVal StrQuery As String, _
-     ByRef strMaskedOut As String, _
-     ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+
+
+
+Private Function res_util__fnc_mask_literals(ByVal StrQuery As String, ByRef strMaskedOut As String, ByRef StrErrorMsg As String) As Boolean
+
      Const sFn As String = "res_util__fnc_mask_literals"
      Const C_STR_SQUOTE As String = "'"
      Const C_STR_DQUOTE As String = """"
@@ -11714,10 +11174,8 @@ Private Function res_util__fnc_mask_literals( _
      Dim lngLen As Long
      Dim lngIdx As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsValid = True
      Let strMaskedOut = VBA.vbNullString
      Let strCurrChar = VBA.vbNullString
@@ -11729,7 +11187,6 @@ Private Function res_util__fnc_mask_literals( _
      Let lngLen = VBA.Len(StrQuery)
      Let lngIdx = 1&
 
-     ' 1. SCAN & MASK QUOTED LITERALS OUTSIDE BRACKETED IDENTIFIERS
      Do While (lngIdx <= lngLen) And booIsValid
           Let strCurrChar = VBA.Mid$(StrQuery, lngIdx, 1&)
           If lngIdx < lngLen Then
@@ -11773,7 +11230,6 @@ Private Function res_util__fnc_mask_literals( _
           Let lngIdx = lngIdx + 1&
      Loop
 
-     ' 2. VERIFY CLOSED DELIMITER STATES
      If booIsValid And booInBracket Then
           Let booIsValid = False
           Let StrErrorMsg = "Syntax Error: Unclosed square bracket '[' detected in identifier."
@@ -11788,24 +11244,23 @@ Private Function res_util__fnc_mask_literals( _
           Let strMaskedOut = strResult
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCurrChar = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
      Let strQuoteChar = VBA.vbNullString
      Let strResult = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_util__fnc_mask_literals = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_prepare_sql_pipeline( _
      ByVal StrRawSql As String, _
      ByRef strNormalizedOut As String, _
      ByRef StrErrorMsg As String, _
      Optional ByVal BooMaskBrackets As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_prepare_sql_pipeline"
      Const C_STR_SPACE As String = " "
      Const C_STR_DOUBLE_SPACE As String = "  "
@@ -11832,10 +11287,8 @@ Private Function res_util__fnc_prepare_sql_pipeline( _
      Dim lngParenDepth As Long
      Dim lngBracketDepth As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsValid = False
      Let strNormalizedOut = VBA.vbNullString
      Let StrErrorMsg = VBA.vbNullString
@@ -11852,14 +11305,12 @@ Private Function res_util__fnc_prepare_sql_pipeline( _
      Let lngParenDepth = 0&
      Let lngBracketDepth = 0&
 
-     ' 0. INITIAL NON-EMPTY GUARD
      If lngLen = 0& Then
           Let StrErrorMsg = "Security Error: SQL query string is empty or null."
      Else
           Let booIsValid = True
      End If
 
-     ' 1. STRIP SQL COMMENTS (-- AND /* */) RESPECTING QUOTES (100% DRY)
      If booIsValid Then
           Let strStripped = VBA.Trim$(res_util__fnc_strip_sql_comments(strClean, StrErrorMsg))
           If VBA.LenB(StrErrorMsg) > 0& Then
@@ -11870,12 +11321,10 @@ Private Function res_util__fnc_prepare_sql_pipeline( _
           End If
      End If
 
-     ' 2. MASK STRING LITERALS ('...' AND "...") -> __STR_LITERAL__ (100% DRY)
      If booIsValid Then
           Let booIsValid = res_util__fnc_mask_literals(strStripped, strMasked, StrErrorMsg)
      End If
 
-     ' 3. STRIP TRAILING SEMICOLON & RUN GLOBAL SECURITY CHECKS
      If booIsValid Then
           Let strWorking = VBA.Trim$(strMasked)
           If VBA.Right$(strWorking, 1&) = C_STR_SEMI Then
@@ -11890,7 +11339,6 @@ Private Function res_util__fnc_prepare_sql_pipeline( _
           End If
      End If
 
-     ' 4. WHITESPACE CANONICAL NORMALIZATION
      If booIsValid Then
           Let strWorking = VBA.Replace$(strWorking, VBA.vbCrLf, C_STR_SPACE)
           Let strWorking = VBA.Replace$(strWorking, VBA.vbCr, C_STR_SPACE)
@@ -11903,7 +11351,6 @@ Private Function res_util__fnc_prepare_sql_pipeline( _
           Let strWorking = VBA.Trim$(strWorking)
      End If
 
-     ' 5. GLOBAL DELIMITER BALANCE CHECK: () AND [] + OPTIONAL BRACKET MASKING
      If booIsValid Then
           Let lngLen = VBA.Len(strWorking)
           Let lngParenDepth = 0&
@@ -11979,7 +11426,7 @@ Private Function res_util__fnc_prepare_sql_pipeline( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strClean = VBA.vbNullString
      Let strStripped = VBA.vbNullString
      Let strMasked = VBA.vbNullString
@@ -11988,14 +11435,12 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strCurrChar = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Let res_util__fnc_prepare_sql_pipeline = booIsValid
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function res_util__fnc_validate_global_security( _
-    ByVal strMaskedQuery As String, _
-    ByRef StrErrorMsg As String) As Boolean
+
+Private Function res_util__fnc_validate_global_security(ByVal strMaskedQuery As String, ByRef StrErrorMsg As String) As Boolean
 
     Const sFn As String = "res_util__fnc_validate_global_security"
     Dim forbiddenArtifacts As Variant
@@ -12005,7 +11450,6 @@ Private Function res_util__fnc_validate_global_security( _
 
     Let res_util__fnc_validate_global_security = False
 
-    ' Check for unmasked statement separators or injection vectors
     Let forbiddenArtifacts = Array(";", "--", "/*", "*/", "|", "\\", "?", "&")
     For i = LBound(forbiddenArtifacts) To UBound(forbiddenArtifacts)
         If VBA.InStr(1, strMaskedQuery, CStr(forbiddenArtifacts(i)), vbTextCompare) > 0 Then
@@ -12014,13 +11458,11 @@ Private Function res_util__fnc_validate_global_security( _
         End If
     Next i
 
-    ' Check for unquoted string values or raw unformatted literal assignments (e.g. cellphone:12345 or field:val)
     If VBA.InStr(1, strMaskedQuery, ":", vbTextCompare) > 0 Then
         Let StrErrorMsg = "Syntax Error: Invalid token colon (':') detected. Field values must be enclosed in quotes or use proper comparison operators."
         Exit Function
     End If
 
-    ' Prevent illegal comparison operators
     If VBA.InStr(1, strMaskedQuery, "!=", vbTextCompare) > 0 Or VBA.InStr(1, strMaskedQuery, "==", vbTextCompare) > 0 Then
         Let StrErrorMsg = "Syntax Error: Illegal comparison operators ('!=' or '==') detected. Use '<>' or '=' instead."
         Exit Function
@@ -12034,18 +11476,16 @@ EH:
     Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_exist_excel_workbook(ByVal strWbkName As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__fnc_exist_excel_workbook"
      Dim WbCurrent As Excel.Workbook
      Dim strCleanWbk As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = False
      Let strCleanWbk = VBA.Trim$(strWbkName)
 
@@ -12059,17 +11499,16 @@ Private Function res_util__fnc_exist_excel_workbook(ByVal strWbkName As String) 
 
      Let res_util__fnc_exist_excel_workbook = booPass
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      If Not WbCurrent Is Nothing Then Set WbCurrent = Nothing
      Let strCleanWbk = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_exist_excel_worksheet(ByVal WbCurrent As Excel.Workbook, ByVal StrWorksheetName As String, Optional ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__fnc_exist_excel_worksheet"
      Dim WsCurrent As Excel.Worksheet
      Dim strSheetsList As String, strLocalWstName As String
@@ -12077,10 +11516,8 @@ Private Function res_util__fnc_exist_excel_worksheet(ByVal WbCurrent As Excel.Wo
      Dim lngWorkSheetCount As Long
      Dim lngIndex As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = False
      Let strSheetsList = res_util__fnc_get_worksheets_list(WbCurrent.Name, StrErrorMsg)
      If VBA.Len(strSheetsList) > 0 And VBA.Len(StrWorksheetName) > 0 Then
@@ -12088,13 +11525,13 @@ Private Function res_util__fnc_exist_excel_worksheet(ByVal WbCurrent As Excel.Wo
      End If
      Let res_util__fnc_exist_excel_worksheet = booPass
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_exist_excel_listobject(ByVal strTableName As String, ByVal ShtWorksheet As Excel.Worksheet, Optional ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__fnc_exist_excel_listobject"
      Dim WsCurrent As Excel.Worksheet
      Dim strLOList As String
@@ -12102,10 +11539,8 @@ Private Function res_util__fnc_exist_excel_listobject(ByVal strTableName As Stri
      Dim lngWorkSheetCount As Long
      Dim lngIndex As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = False
      Let strLOList = res_util__fnc_get_worksheet_tables_list(ShtWorksheet.Name, ShtWorksheet.Parent.Name, StrErrorMsg)
 
@@ -12114,13 +11549,13 @@ Private Function res_util__fnc_exist_excel_listobject(ByVal strTableName As Stri
 
      Let res_util__fnc_exist_excel_listobject = booPass
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_strip_semicolons_and_breaklines(ByVal StrQuery As String) As String
 
-    ' VARIABLES DECLARATION ZONE -------------------------------
     Const sFn As String = "res_util__fnc_strip_semicolons_and_breaklines"
     Const sSemicolon As String = ";"
     Const sSpace As String = " "
@@ -12132,13 +11567,11 @@ Private Function res_util__fnc_strip_semicolons_and_breaklines(ByVal StrQuery As
     Dim ch As String
     Dim nxt As String
 
-    ' 5. Booleans & Numbers
     Dim i As Long
     Dim n As Long
     Dim inSingleQuote As Boolean
     Dim inBracket As Boolean
 
-    ' VARIABLES ASIGNATION ZONE --------------------------------
     On Error GoTo EH
 
     Let res_util__fnc_strip_semicolons_and_breaklines = VBA.vbNullString
@@ -12151,8 +11584,6 @@ Private Function res_util__fnc_strip_semicolons_and_breaklines(ByVal StrQuery As
         GoTo CLEANUP
     End If
 
-    ' PROGRAM BODY ZONE ----------------------------------------
-    ' 1. Normalize line breaks, tabs, and multiple spaces ONLY outside quotes/brackets
     Let n = VBA.Len(workStr)
     Let i = 1
 
@@ -12203,7 +11634,6 @@ Private Function res_util__fnc_strip_semicolons_and_breaklines(ByVal StrQuery As
 
     Let workStr = VBA.Trim$(resultStr)
 
-    ' 2. Strip leading and trailing semicolons (including adjacent spaces)
     Do While VBA.Len(workStr) > 0
         If VBA.Left$(workStr, 1) = sSemicolon Then
             Let workStr = VBA.Trim$(VBA.Mid$(workStr, 2))
@@ -12216,14 +11646,12 @@ Private Function res_util__fnc_strip_semicolons_and_breaklines(ByVal StrQuery As
 
     Let res_util__fnc_strip_semicolons_and_breaklines = VBA.Trim$(workStr)
 
-    ' CLEANUP ZONE ---------------------------------------------
 CLEANUP:
     Let workStr = VBA.vbNullString
     Let resultStr = VBA.vbNullString
     Let ch = VBA.vbNullString
     Let nxt = VBA.vbNullString
 
-    ' PROGRAM FOOTER ZONE --------------------------------------
     Exit Function
 
 EH:
@@ -12231,9 +11659,10 @@ EH:
     Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function res_util__fnc_nums_is_strict_numeric(ByVal VarValor As Variant) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_nums_is_strict_numeric"
      Dim strRaw As String
      Dim strCh As String
@@ -12246,10 +11675,8 @@ Private Function res_util__fnc_nums_is_strict_numeric(ByVal VarValor As Variant)
      Dim booHasSep As Boolean
      Dim booValid As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booValid = False
 
      If VBA.IsError(VarValor) Or VBA.IsNull(VarValor) Or VBA.IsEmpty(VarValor) Or VBA.IsObject(VarValor) Then
@@ -12259,7 +11686,6 @@ Private Function res_util__fnc_nums_is_strict_numeric(ByVal VarValor As Variant)
      ElseIf VBA.IsNumeric(VarValor) And VBA.VarType(VarValor) <> VBA.vbString And VBA.VarType(VarValor) <> VBA.vbDate Then
           Let booValid = True
      Else
-          ' Clean regular spaces and non-breaking spaces (French/Nordic thousand sep)
           Let strRaw = VBA.Replace(VBA.CStr(VarValor), " ", VBA.vbNullString)
           Let strRaw = VBA.Replace(strRaw, ChrW$(160), VBA.vbNullString)
           Let lngLen = VBA.Len(strRaw)
@@ -12276,33 +11702,28 @@ Private Function res_util__fnc_nums_is_strict_numeric(ByVal VarValor As Variant)
                          Case "0" To "9"
                               Let lngDigits = lngDigits + 1&
                          Case "+", "-"
-                              ' Allowed only at index 1 or immediately after E/e
                               If lngIdx <> 1& And lngIdx <> (lngExpPos + 1&) Then
                                    Let booValid = False
                                    Exit For
                               End If
                          Case ".", ","
-                              ' Not allowed inside exponent part
                               If lngExpPos > 0& Then
                                    Let booValid = False
                                    Exit For
                               End If
                               Let booHasSep = True
                          Case "E", "e"
-                              ' Must appear once, after at least 1 digit, and not at the very end
                               If lngExpPos > 0& Or lngDigits = 0& Or lngIdx = lngLen Then
                                    Let booValid = False
                                    Exit For
                               End If
                               Let lngExpPos = lngIdx
                          Case Else
-                              ' Rejects currency symbols, parentheses, hex &H, D exponent, letters
                               Let booValid = False
                               Exit For
                     End Select
                Next lngIdx
 
-               ' Ensure at least one digit exists and trailing char is a digit
                If booValid Then
                     If lngDigits = 0& Then
                          Let booValid = False
@@ -12312,7 +11733,6 @@ Private Function res_util__fnc_nums_is_strict_numeric(ByVal VarValor As Variant)
                     End If
                End If
 
-               ' Preventive Double overflow check on explicit scientific exponent
                If booValid And lngExpPos > 0& Then
                     Let strExpPart = VBA.Mid$(strRaw, lngExpPos + 1&)
                     If VBA.Len(strExpPart) > 5& Then
@@ -12329,18 +11749,17 @@ Private Function res_util__fnc_nums_is_strict_numeric(ByVal VarValor As Variant)
 
      Let res_util__fnc_nums_is_strict_numeric = booValid
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strRaw = VBA.vbNullString
      Let strCh = VBA.vbNullString
      Let strExpPart = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_nums_convert_to_double(ByVal VarValor As Variant) As Double
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_nums_convert_to_double"
      Static strCachedDecSep As String
      Dim strNumberValue As String
@@ -12351,40 +11770,32 @@ Private Function res_util__fnc_nums_convert_to_double(ByVal VarValor As Variant)
      Dim lngLastComma As Long
      Dim dblResult As Double
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let dblResult = 0#
 
-     ' 0. Initialize Static native decimal separator once (Zero COM overhead)
      If VBA.LenB(strCachedDecSep) = 0& Then
           Let strCachedDecSep = VBA.Mid$(VBA.CStr(1.1), 2&, 1&)
      End If
 
-     ' 0.1 Guard against Excel cell formula errors
      If VBA.IsError(VarValor) Then
           VBA.Err.Raise Number:=13&, Source:=sFn, _
                         Description:="El argumento contiene un error de formula Excel"
      End If
 
-     ' 1. Fast-Path for native VBA numeric types (avoids string roundtrip)
      If VBA.IsNumeric(VarValor) And VBA.VarType(VarValor) <> VBA.vbString And _
         Not VBA.IsObject(VarValor) And VBA.VarType(VarValor) <> VBA.vbBoolean And _
         VBA.VarType(VarValor) <> VBA.vbDate Then
           Let dblResult = VBA.CDbl(VarValor)
      Else
-          ' 2. Strict lexical & overflow pre-validation
           If Not res_util__fnc_nums_is_strict_numeric(VarValor) Then
                VBA.Err.Raise Number:=6&, Source:=sFn, _
                              Description:="Valor numerico invalido o fuera de rango Double: '" & VBA.CStr(VarValor & VBA.vbNullString) & "'"
           End If
 
-          ' Remove regular and non-breaking spaces (French/Nordic thousand sep)
           Let strNumberValue = VBA.Replace(VBA.CStr(VarValor), " ", VBA.vbNullString)
           Let strNumberValue = VBA.Replace(strNumberValue, ChrW$(160), VBA.vbNullString)
 
-          ' 3. Isolate mantissa and scientific exponent (if any)
           Let lngExpPos = VBA.InStr(1&, strNumberValue, "E", VBA.vbTextCompare)
           If lngExpPos > 0& Then
                Let strMantissa = VBA.Left$(strNumberValue, lngExpPos - 1&)
@@ -12394,12 +11805,10 @@ Private Function res_util__fnc_nums_convert_to_double(ByVal VarValor As Variant)
                Let strExponent = VBA.vbNullString
           End If
 
-          ' 4. Agnostic punctuation normalization on mantissa via InStrRev
           Let lngLastDot = VBA.InStrRev(strMantissa, ".")
           Let lngLastComma = VBA.InStrRev(strMantissa, ",")
 
           If lngLastDot > 0& And lngLastComma > 0& Then
-               ' Mixed thousand & decimal separators (e.g., "1,250.50" or "1.250,50")
                If lngLastDot > lngLastComma Then
                     Let strMantissa = VBA.Replace(strMantissa, ",", VBA.vbNullString)
                     Let strMantissa = VBA.Replace(strMantissa, ".", strCachedDecSep)
@@ -12408,14 +11817,12 @@ Private Function res_util__fnc_nums_convert_to_double(ByVal VarValor As Variant)
                     Let strMantissa = VBA.Replace(strMantissa, ",", strCachedDecSep)
                End If
           ElseIf lngLastDot > 0& Then
-               ' Only dot(s): check if multiple thousand dots (e.g. "1.250.000") vs single decimal
                If VBA.InStr(1&, strMantissa, ".") <> lngLastDot Then
                     Let strMantissa = VBA.Replace(strMantissa, ".", VBA.vbNullString)
                Else
                     Let strMantissa = VBA.Replace(strMantissa, ".", strCachedDecSep)
                End If
           ElseIf lngLastComma > 0& Then
-               ' Only comma(s): check if multiple thousand commas (e.g. "1,250,000") vs single decimal
                If VBA.InStr(1&, strMantissa, ",") <> lngLastComma Then
                     Let strMantissa = VBA.Replace(strMantissa, ",", VBA.vbNullString)
                Else
@@ -12425,33 +11832,28 @@ Private Function res_util__fnc_nums_convert_to_double(ByVal VarValor As Variant)
 
           Let strNumberValue = strMantissa & strExponent
 
-          ' 5. Final native conversion (trapped by EH if exact mantissa hits 1.79769E+308 limit)
           Let dblResult = VBA.CDbl(strNumberValue)
      End If
 
      Let res_util__fnc_nums_convert_to_double = dblResult
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' NOTE: strCachedDecSep is Static and intentionally preserved across calls
+EH:
      Let strNumberValue = VBA.vbNullString
      Let strMantissa = VBA.vbNullString
      Let strExponent = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_util__fnc_is_excel_error_text(ByVal StrText As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "res_util__fnc_is_excel_error_text"
      Dim strUpper As String
      Dim booIsErr As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booIsErr = False
      Let strUpper = VBA.UCase$(VBA.Trim$(StrText))
 
@@ -12461,7 +11863,6 @@ Private Function res_util__fnc_is_excel_error_text(ByVal StrText As String) As B
                     "#CALC!", "#SPILL!", "#GETTING_DATA", "#FIELD!", "#CONNECT!", "#BLOCKED!", "#UNKNOWN!"
                     Let booIsErr = True
                Case Else
-                    ' Localized Spanish/European Excel error tokens (#ÔøΩVALOR!, #ÔøΩNOMBRE?, etc.)
                     If VBA.Right$(strUpper, 1&) = "!" Or VBA.Right$(strUpper, 1&) = "?" Then
                          If VBA.InStr(1&, strUpper, "DIV/0") > 0& Or _
                             VBA.InStr(1&, strUpper, "VALOR") > 0& Or _
@@ -12476,19 +11877,17 @@ Private Function res_util__fnc_is_excel_error_text(ByVal StrText As String) As B
 
      Let res_util__fnc_is_excel_error_text = booIsErr
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strUpper = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub res_util__prc_reset_crud_context(ByRef UdtCtx As TXsaCrudContext)
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_util__prc_reset_crud_context"
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      With UdtCtx
@@ -12514,15 +11913,13 @@ Private Sub res_util__prc_reset_crud_context(ByRef UdtCtx As TXsaCrudContext)
           Let .IsWildcardWhere = False
      End With
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
-Private Function res_util__fnc_range_to_matrix_2d( _
-     ByRef RngSrc As Excel.Range, _
-     ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function res_util__fnc_range_to_matrix_2d(ByRef RngSrc As Excel.Range, ByRef StrError As String) As Variant
+
      Const sFn As String = "res_util__fnc_range_to_matrix_2d"
      Dim vecResult As Variant
      Dim vecSingleCell() As Variant
@@ -12530,30 +11927,25 @@ Private Function res_util__fnc_range_to_matrix_2d( _
      Dim lngRows As Long
      Dim lngCols As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let vecResult = Empty
 
-     ' 1. Guard against uninitialized Range references (e.g., empty DataBodyRange)
      If Not (RngSrc Is Nothing) Then
           Let lngRows = RngSrc.Rows.Count
           Let lngCols = RngSrc.Columns.Count
 
-          ' 2. Handle single 1x1 cell range where Excel .Value2 returns a scalar
           If (lngRows = 1&) And (lngCols = 1&) Then
                Let varRawVal = RngSrc.Value2
                ReDim vecSingleCell(1 To 1, 1 To 1)
                Let vecSingleCell(1, 1) = varRawVal
                Let vecResult = vecSingleCell
           ElseIf (lngRows >= 1&) And (lngCols >= 1&) Then
-               ' 3. Perform single bulk COM read for multi-cell ranges (already 1-based 2D)
                Let vecResult = RngSrc.Value2
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let vecResult = Empty
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -12561,12 +11953,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_util__fnc_range_to_matrix_2d = vecResult
 
-     ' CLEANUP ZONE ------------------------------------------------
      Erase vecSingleCell
      Let varRawVal = Empty
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_core__fnc_execute_dml_pipeline( _
      ByVal EnOperation As En_XSA_CRUD, _
      ByVal lstTarget As Excel.ListObject, _
@@ -12578,7 +11970,6 @@ Private Function res_core__fnc_execute_dml_pipeline( _
      Optional ByVal lngAffected As Long = 0&, _
      Optional ByVal VecCustomPrev As Variant = Empty) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_core__fnc_execute_dml_pipeline"
      Dim colRules As VBA.Collection
      Dim vecDataBlock() As Variant
@@ -12593,10 +11984,8 @@ Private Function res_core__fnc_execute_dml_pipeline( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set colRules = Nothing
      Let booPass = True
      Let booIsInsert = (EnOperation = xsaSETQ)
@@ -12604,7 +11993,6 @@ Private Function res_core__fnc_execute_dml_pipeline( _
      Let lngEffectiveAICol = 0&
      Let lngEffectiveRows = 0&
 
-     ' 1. Validate target ListObject and source data matrix bounds
      If lstTarget Is Nothing Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -12615,7 +12003,6 @@ Private Function res_core__fnc_execute_dml_pipeline( _
                          "[" & sFn & "] Source rows matrix is empty or invalid."
      End If
 
-     ' 2. Project logical source matrix onto full 1-based table schema
      If booPass Then
           Let lngRowCount = UBound(vecSourceRows, 1&)
           Let lngTotalCols = lstTarget.ListColumns.Count
@@ -12628,7 +12015,6 @@ Private Function res_core__fnc_execute_dml_pipeline( _
           Next r
      End If
 
-     ' 3. Resolve effective AI column according to operation & AI_PRESERVE
      If booPass And UdtDirectives.xsaHasAI Then
           If booIsInsert Then
                Let lngEffectiveAICol = VBA.CLng(UdtDirectives.xsaAIField)
@@ -12637,7 +12023,6 @@ Private Function res_core__fnc_execute_dml_pipeline( _
           End If
      End If
 
-     ' 4. Collect and inject AI, AI_PRESERVE & Formula R1C1 shields in RAM
      If booPass Then
           Let booPass = res_atom__fnc_build_column_rules( _
                TargetTable:=lstTarget, _
@@ -12653,19 +12038,14 @@ Private Function res_core__fnc_execute_dml_pipeline( _
           Let booPass = res_atom__fnc_xsa_set_bulk_column_values(vecDataBlock, colRules, booHasFormulas, StrError)
      End If
 
-     ' TODO 1: Hook res_atom__fnc_validate_matrix_data_types here
-
-     ' 5. Commit protected matrix to ListObject and synchronize specialized row counters
      If booPass Then
           If booIsInsert Then
-               ' 5.1 INSERT mode: append rows and sync m_lngAffectedRowsSet
                Let booPass = res_asset__fnc_append_block_to_list_object(lstTarget, vecDataBlock, StrError, booHasFormulas)
 
                If booPass Then
                     Let m_lngAffectedRowsSet = lngRowCount
                End If
           Else
-               ' 5.2 UPDATE mode: assemble header + data matrix, overwrite body & sync m_lngAffectedRowsUpd
                ReDim vecFullMatrix(1& To lngRowCount + 1&, 1& To lngTotalCols)
                For c = 1& To lngTotalCols
                     Let vecFullMatrix(1&, c) = lstTarget.HeaderRowRange.Cells(1&, c).Value2
@@ -12685,7 +12065,7 @@ Private Function res_core__fnc_execute_dml_pipeline( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -12694,13 +12074,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_core__fnc_execute_dml_pipeline = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set colRules = Nothing
      Erase vecDataBlock
      Erase vecFullMatrix
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function res_core__fnc_lexer_crud_statement( _
      ByVal strSql As String, _
      ByVal EnOp As En_XSA_CRUD, _
@@ -12708,7 +12088,6 @@ Private Function res_core__fnc_lexer_crud_statement( _
      ByRef UdtOutCtx As TXsaCrudContext, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_core__fnc_lexer_crud_statement"
      Dim strWork As String
      Dim strCoreBody As String
@@ -12720,7 +12099,6 @@ Private Function res_core__fnc_lexer_crud_statement( _
      Dim lngJoinPos As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Call res_util__prc_reset_crud_context(UdtOutCtx)
@@ -12731,7 +12109,6 @@ Private Function res_core__fnc_lexer_crud_statement( _
 
      If Not booPass Then Let StrError = sFn & ": Empty SQL statement."
 
-     ' 1. Normalize whitespace & validate lexical balance (quotes & parentheses)
      If booPass Then
           Let strWork = res_util__fnc_normalize_whitespace(strSql, StrError)
           If (VBA.LenB(strWork) > 0&) And (VBA.Right$(strWork, 1&) = ";") Then
@@ -12744,13 +12121,11 @@ Private Function res_core__fnc_lexer_crud_statement( _
           Let booPass = res_util__fnc_validate_lexical_integrity(strWork, StrError)
      End If
 
-     ' 2. Extract top-level WITH (...) CTE block if present
      If booPass Then
           Let booPass = res_atom__fnc_extract_cte_header(strWork, UdtOutCtx.HasCTE, UdtOutCtx.CteHeader, strCoreBody, StrError)
           Let UdtOutCtx.CleanSql = strCoreBody
      End If
 
-     ' 3. Extract primary target table reference and optional AS alias cleanly
      If booPass Then
           Let strTargetSpec = VBA.vbNullString
           Let strTblRaw = VBA.vbNullString
@@ -12826,7 +12201,7 @@ Private Function res_core__fnc_lexer_crud_statement( _
           Let booPass = (VBA.LenB(StrError) = 0&)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -12834,7 +12209,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let res_core__fnc_lexer_crud_statement = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strWork = VBA.vbNullString
      Let strCoreBody = VBA.vbNullString
      Let strTargetSpec = VBA.vbNullString
@@ -12843,21 +12217,18 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub res_core__prc_init_function_catalog()
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "res_core__prc_init_function_catalog"
      Dim strErr As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' 1. Reset catalog state and initialize native O(1) dictionary
      Let m_lngFnCatalogCount = 0&
      Erase m_udtFnCatalog
      Let m_udtFnIndexDict = res_util__fnc_create_native_dict(strErr)
 
-     ' 2. Register Scalar Functions (Text, Math, Null-Handling, Date/Time)
      Call res_atom__prc_register_fn_spec("UPPER", xsaFnScalar, 1&, 1&, False)
      Call res_atom__prc_register_fn_spec("LOWER", xsaFnScalar, 1&, 1&, False)
      Call res_atom__prc_register_fn_spec("TRIM", xsaFnScalar, 1&, 1&, False)
@@ -12892,56 +12263,52 @@ Private Sub res_core__prc_init_function_catalog()
      Call res_atom__prc_register_fn_spec("DATEDIFF", xsaFnScalar, 3&, 3&, False)
      Call res_atom__prc_register_fn_spec("DATEADD", xsaFnScalar, 3&, 3&, False)
 
-     ' 3. Register Aggregate Functions
      Call res_atom__prc_register_fn_spec("SUM", xsaFnAggregate, 1&, 1&, False)
      Call res_atom__prc_register_fn_spec("COUNT", xsaFnAggregate, 1&, 1&, False)
      Call res_atom__prc_register_fn_spec("AVG", xsaFnAggregate, 1&, 1&, False)
      Call res_atom__prc_register_fn_spec("MIN", xsaFnAggregate, 1&, 1&, False)
      Call res_atom__prc_register_fn_spec("MAX", xsaFnAggregate, 1&, 1&, False)
 
-     ' 4. Register Window Functions
      Call res_atom__prc_register_fn_spec("ROW_NUMBER", xsaFnWindow, 0&, 0&, True)
      Call res_atom__prc_register_fn_spec("RANK", xsaFnWindow, 0&, 0&, True)
      Call res_atom__prc_register_fn_spec("DENSE_RANK", xsaFnWindow, 0&, 0&, True)
 
-     ' 5. Register SQL-Only Cryptographic Functions (User-Invoked Only)
      Call res_atom__prc_register_fn_spec("ENCDEC", xsaFnCrypto, 2&, 3&, False)
      Call res_atom__prc_register_fn_spec("CHRTRAN", xsaFnCrypto, 2&, 6&, True)
 
-     ' 6. Register System & Session Introspection Functions
      Call res_atom__prc_register_fn_spec("VERSION", xsaFnSystem, 0&, 0&, False)
      Call res_atom__prc_register_fn_spec("CURRENT_DB", xsaFnSystem, 0&, 0&, True)
      Call res_atom__prc_register_fn_spec("CURRENT_USER", xsaFnSystem, 0&, 0&, True)
      Call res_atom__prc_register_fn_spec("SESSION_TOKEN", xsaFnSystem, 0&, 0&, True)
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      Let strErr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
+
+'===============================================================================
+' PRIVATE AREA XSA SDK SECTIONS (SECTION 2: SDK INTERNAL METHODS (sdk_mtd__ / snake_case / Silent Mode))
+'===============================================================================
+
 Private Function sdk_mtd__fnc_to_double(ByVal VarValor As Variant) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "sdk_mtd__fnc_to_double"
      Static strCachedDecSep As String
      Dim strRaw As String
      Dim dblClean As Double
      Dim strSqlNum As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strSqlNum = "NULL"
 
-     ' 0. Initialize Static native decimal separator once (Zero COM overhead)
      If VBA.LenB(strCachedDecSep) = 0& Then
           Let strCachedDecSep = VBA.Mid$(VBA.CStr(1.1), 2&, 1&)
      End If
 
-     ' 1. Resilient absorption of Excel errors, Null, Empty & blank strings
      If VBA.IsError(VarValor) Then
           Let strSqlNum = "NULL"
      ElseIf VBA.IsNull(VarValor) Or VBA.IsEmpty(VarValor) Then
@@ -12951,7 +12318,6 @@ Private Function sdk_mtd__fnc_to_double(ByVal VarValor As Variant) As String
           If strRaw = VBA.vbNullString Or res_util__fnc_is_excel_error_text(strRaw) Then
                Let strSqlNum = "NULL"
           Else
-               ' Strip common accounting/currency tokens in DX layer before atomic conversion
                Let strRaw = VBA.Replace(strRaw, "Bs.", VBA.vbNullString, 1&, -1&, VBA.vbTextCompare)
                Let strRaw = VBA.Replace(strRaw, "USD", VBA.vbNullString, 1&, -1&, VBA.vbTextCompare)
                Let strRaw = VBA.Replace(strRaw, "EUR", VBA.vbNullString, 1&, -1&, VBA.vbTextCompare)
@@ -12976,26 +12342,22 @@ Private Function sdk_mtd__fnc_to_double(ByVal VarValor As Variant) As String
 
      Let sdk_mtd__fnc_to_double = strSqlNum
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' NOTE: strCachedDecSep is Static and intentionally preserved across calls
+EH:
      Let strRaw = VBA.vbNullString
      Let strSqlNum = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function sdk_mtd__fnc_to_string(ByVal VarValor As Variant) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "sdk_mtd__fnc_to_string"
      Dim strRaw As String
      Dim strResult As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strResult = "NULL"
 
      If VBA.IsError(VarValor) Then
@@ -13013,17 +12375,16 @@ Private Function sdk_mtd__fnc_to_string(ByVal VarValor As Variant) As String
 
      Let sdk_mtd__fnc_to_string = strResult
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strRaw = VBA.vbNullString
      Let strResult = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function sdk_mtd__fnc_to_date(ByVal VarValor As Variant) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "sdk_mtd__fnc_to_date"
      Dim dtmVal As Date
      Dim dblSerial As Double
@@ -13031,10 +12392,8 @@ Private Function sdk_mtd__fnc_to_date(ByVal VarValor As Variant) As String
      Dim strIsoDate As String
      Dim strResult As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strResult = "NULL"
 
      If VBA.IsError(VarValor) Then
@@ -13045,7 +12404,6 @@ Private Function sdk_mtd__fnc_to_date(ByVal VarValor As Variant) As String
           Let dtmVal = VBA.CDate(VarValor)
           Let strResult = "#" & sdk_util__fnc_format_iso_date(dtmVal) & "#"
      ElseIf res_util__fnc_nums_is_strict_numeric(VarValor) Then
-          ' Excel numeric serial date (agnostic of comma/dot)
           Let dblSerial = res_util__fnc_nums_convert_to_double(VarValor)
           Let dtmVal = VBA.CDate(dblSerial)
           Let strResult = "#" & sdk_util__fnc_format_iso_date(dtmVal) & "#"
@@ -13054,7 +12412,6 @@ Private Function sdk_mtd__fnc_to_date(ByVal VarValor As Variant) As String
           If strRaw = VBA.vbNullString Or res_util__fnc_is_excel_error_text(strRaw) Then
                Let strResult = "NULL"
           Else
-               ' Strip surrounding # if developer already passed them
                If VBA.Left$(strRaw, 1&) = "#" And VBA.Right$(strRaw, 1&) = "#" And VBA.Len(strRaw) >= 3& Then
                     Let strRaw = VBA.Trim$(VBA.Mid$(strRaw, 2&, VBA.Len(strRaw) - 2&))
                End If
@@ -13072,27 +12429,24 @@ Private Function sdk_mtd__fnc_to_date(ByVal VarValor As Variant) As String
 
      Let sdk_mtd__fnc_to_date = strResult
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strRaw = VBA.vbNullString
      Let strIsoDate = VBA.vbNullString
      Let strResult = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function sdk_mtd__fnc_to_boolean(ByVal VarValor As Variant) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "sdk_mtd__fnc_to_boolean"
      Dim strToken As String
      Dim dblFlag As Double
      Dim strResult As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strResult = "NULL"
 
      If VBA.IsError(VarValor) Then
@@ -13131,25 +12485,22 @@ Private Function sdk_mtd__fnc_to_boolean(ByVal VarValor As Variant) As String
 
      Let sdk_mtd__fnc_to_boolean = strResult
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strToken = VBA.vbNullString
      Let strResult = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function sdk_mtd__fnc_to_value(ByVal VarValor As Variant) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "sdk_mtd__fnc_to_value"
      Dim intVType As Integer
      Dim strResult As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strResult = "NULL"
 
      If VBA.IsError(VarValor) Then
@@ -13175,39 +12526,199 @@ Private Function sdk_mtd__fnc_to_value(ByVal VarValor As Variant) As String
 
      Let sdk_mtd__fnc_to_value = strResult
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strResult = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function sdk_util__fnc_format_iso_date(ByVal DtmValor As Date) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "sdk_util__fnc_format_iso_date"
      Dim strIso As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strIso = VBA.Format$(DtmValor, "yyyy-mm-dd")
 
-     ' Append time component only when fractional day exists
      If VBA.Fix(VBA.CDbl(DtmValor)) <> VBA.CDbl(DtmValor) Then
           Let strIso = strIso & " " & VBA.Format$(DtmValor, "hh:nn:ss")
      End If
 
      Let sdk_util__fnc_format_iso_date = strIso
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strIso = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
+'===============================================================================
+' PRIVATE AREA XSA SECTIONS
+'===============================================================================
+
+' ==============================================================================
+' DBMS Multi-BD CORE
+' And integral reference - New block in engine
+' ==============================================================================
+
+Private Function dbms_asset__fnc_validate_table_fit(ByVal wsTarget As Excel.Worksheet, ByVal lngRowStart As Long, ByVal lngTableRows As Long, ByVal lngColStart As Long, ByVal lngTableWidth As Long, ByRef StrError As String) As Boolean
+
+    Const sFn As String = "dbms_asset__fnc_validate_table_fit"
+    Dim lngColumnsCount As Long
+    Dim lngRowsCount As Long
+    Dim lngColFinal As Long
+    Dim lngRowFinal As Long
+    Dim booPass As Boolean
+
+    Let booPass = False
+    Let lngColumnsCount = 0&
+    Let lngRowsCount = 0&
+    Let lngColFinal = 0&
+    Let lngRowFinal = 0&
+    Let StrError = VBA.vbNullString
+
+    On Error GoTo EH
+
+    If wsTarget Is Nothing Then
+         Let StrError = sFn & ": Target worksheet is Nothing."
+    Else
+         Let lngColumnsCount = wsTarget.Columns.Count
+         Let lngRowsCount = wsTarget.Rows.Count
+         Let lngColFinal = lngColStart + lngTableWidth - 1&
+         Let lngRowFinal = lngRowStart + lngTableRows - 1&
+
+         If lngTableRows <= 0& Then
+              Let StrError = sFn & ": Table rows must be greater than zero."
+         ElseIf lngTableWidth <= 0& Then
+              Let StrError = sFn & ": Table width must be greater than zero."
+         ElseIf lngTableWidth > lngColumnsCount Then
+              Let StrError = sFn & ": Table width exceeds worksheet column limit."
+         ElseIf lngRowStart <= 0& Then
+              Let StrError = sFn & ": Table row start must be greater than zero."
+         ElseIf lngColStart <= 0& Then
+              Let StrError = sFn & ": Table column start must be greater than zero."
+         ElseIf lngColFinal > lngColumnsCount Then
+              Let StrError = sFn & ": Table placement exceeds worksheet column limit."
+         ElseIf lngRowFinal > lngRowsCount Then
+              Let StrError = sFn & ": Table placement exceeds worksheet row limit."
+         Else
+              Let booPass = True
+         End If
+    End If
+
+EH:
+    If VBA.Err.Number <> 0& Then
+         Let booPass = False
+         If VBA.LenB(StrError) = 0& Then Let StrError = sFn & ": " & VBA.Err.Description
+    End If
+    Let dbms_asset__fnc_validate_table_fit = booPass
+    Let lngColumnsCount = 0&
+    Let lngRowsCount = 0&
+    Let lngColFinal = 0&
+    Let lngRowFinal = 0&
+    Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+End Function
+
+Private Function dbms_asset__fnc_sanitize_sheet_name(ByVal strInput As String) As String
+
+     Const sFn As String = "dbms_asset__fnc_sanitize_sheet_name"
+     Dim strResult As String
+     Dim lngIndex As Long
+     Dim strChar As String
+     Dim booPass As Boolean
+
+     Let strResult = VBA.vbNullString
+     Let lngIndex = 0&
+     Let strChar = VBA.vbNullString
+     Let booPass = False
+     
+     On Error GoTo EH
+     
+     Let strResult = VBA.Trim$(strInput)
+     If VBA.LenB(strResult) = 0& Then Let strResult = "Sheet"
+     
+     For lngIndex = 1& To VBA.Len(strResult)
+          Let strChar = VBA.Mid$(strResult, lngIndex, 1&)
+          If VBA.InStr(1&, ":\/?*[]'", strChar, vbBinaryCompare) > 0& Then
+               Let strResult = VBA.Left$(strResult, lngIndex - 1&) & "_" & VBA.Mid$(strResult, lngIndex + 1&)
+          End If
+     Next lngIndex
+     
+     If VBA.Len(strResult) > 31& Then Let strResult = VBA.Left$(strResult, 31&)
+     If VBA.Right$(strResult, 1&) = "'" Then Let strResult = VBA.Left$(strResult, VBA.Len(strResult) - 1&) & "_"
+     Let booPass = True
+     
+EH:
+     If VBA.Err.Number <> 0& Then
+     Let booPass = False
+     Let strResult = "Sheet"
+     End If
+     Let dbms_asset__fnc_sanitize_sheet_name = strResult
+     Let lngIndex = 0&
+     Let strChar = VBA.vbNullString
+     Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+End Function
+
+Private Function dbms_asset__fnc_next_sheet_name(ByRef WbkTarget As Excel.Workbook, ByVal strBase As String) As String
+
+     Const sFn As String = "dbms_asset__fnc_next_sheet_name"
+     Dim strResult As String
+     Dim strCandidate As String
+     Dim lngIndex As Long
+     Dim wsScan As Excel.Worksheet
+     Dim booExists As Boolean
+     Dim booPass As Boolean
+
+     Let strResult = VBA.vbNullString
+     Let strCandidate = VBA.vbNullString
+     Let lngIndex = 2&
+     Let booExists = False
+     Let booPass = False
+     
+     On Error GoTo EH
+
+     Let strResult = dbms_asset__fnc_sanitize_sheet_name(strBase)
+     If WbkTarget Is Nothing Then
+          Let booPass = True
+     Else
+          Let strCandidate = strResult
+          Let booExists = False
+          For Each wsScan In WbkTarget.Worksheets
+              If VBA.StrComp(wsScan.Name, strCandidate, vbTextCompare) = 0& Then
+                   Let booExists = True
+              End If
+          Next wsScan
+
+          Do While booExists
+              Let strCandidate = VBA.Left$(strResult, 31& - VBA.Len(VBA.CStr(lngIndex)) - 1&) & "_" & VBA.CStr(lngIndex)
+              Let booExists = False
+              For Each wsScan In WbkTarget.Worksheets
+                   If VBA.StrComp(wsScan.Name, strCandidate, vbTextCompare) = 0& Then
+                        Let booExists = True
+                   End If
+              Next wsScan
+              If Not booExists Then Let strResult = strCandidate
+              If booExists Then Let lngIndex = lngIndex + 1&
+         Loop
+         Let booPass = True
+    End If
+
+EH:
+    If VBA.Err.Number <> 0& Then
+         Let booPass = False
+         Let strResult = "Sheet"
+    End If
+    Let dbms_asset__fnc_next_sheet_name = strResult
+    Let strCandidate = VBA.vbNullString
+    Let lngIndex = 0&
+    Set wsScan = Nothing
+    Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+End Function
+
 Private Function dbms_asset__fnc_create_physical_list_object( _
      ByRef WbkTarget As Excel.Workbook, _
      ByVal strSheetName As String, _
@@ -13217,9 +12728,10 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
      Optional ByVal StrAnchorCell As String = VBA.vbNullString, _
      Optional ByVal StrTableStyle As String = "TableStyleMedium2", _
      Optional ByVal EnVisibility As Excel.XlSheetVisibility = xlSheetVisible, _
-     Optional ByRef StrError As String = VBA.vbNullString) As Boolean
+     Optional ByRef StrError As String = VBA.vbNullString, _
+     Optional ByRef strResolvedSheet As String = VBA.vbNullString, _
+     Optional ByRef strResolvedAnchor As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_asset__fnc_create_physical_list_object"
      Dim wsScan As Excel.Worksheet
      Dim wsTarget As Excel.Worksheet
@@ -13234,18 +12746,34 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
      Dim lngColLow As Long
      Dim lngColCount As Long
      Dim lngLastRow As Long
+     Dim lngColInicio As Long
+     Dim lngColFinalAnterior As Long
+     Dim lngColFinal As Long
+     Dim lngRowStart As Long
+     Dim lngNextCol As Long
+     Dim booExplicitAnchor As Boolean
+     Dim booScreenUpdating As Boolean
+     Dim booEnableEvents As Boolean
+     Dim lngCalculation As Long
+     Dim booStateCaptured As Boolean
      Dim c As Long
      Dim booDummyAF As Boolean
      Dim booDummyTot As Boolean
      Dim booDummyFrm As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
-     Let strCleanSheet = VBA.Trim$(strSheetName)
+     Let booStateCaptured = False
+     Let booScreenUpdating = Application.ScreenUpdating
+     Let booEnableEvents = Application.EnableEvents
+     Let lngCalculation = Application.Calculation
+     Let booStateCaptured = True
+     Call res_util__prc_excel_alternate_optimizations(False)
+     Let strResolvedSheet = VBA.vbNullString
+     Let strResolvedAnchor = VBA.vbNullString
+     Let strCleanSheet = dbms_asset__fnc_sanitize_sheet_name(strSheetName)
      Let strCleanLO = VBA.Trim$(StrPhysicalName)
 
      If (WbkTarget Is Nothing) Or (VBA.LenB(strCleanSheet) = 0&) Or (VBA.LenB(strCleanLO) = 0&) Then
@@ -13256,7 +12784,6 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
           Let StrError = sFn & ": Column headers vector is required."
      End If
 
-     ' 1. Enforce workbook-wide physical ListObject name uniqueness
      If booPass Then
           For Each wsScan In WbkTarget.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -13268,7 +12795,6 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
           Next wsScan
      End If
 
-     ' 2. Resolve or create destination Worksheet
      If booPass Then
           For Each wsScan In WbkTarget.Worksheets
                If VBA.StrComp(wsScan.Name, strCleanSheet, vbTextCompare) = 0& Then
@@ -13283,31 +12809,74 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
           Let wsTarget.Visible = EnVisibility
      End If
 
-     ' 3. Resolve anchor range (explicit cell or auto-positioned free block + gap)
      If booPass Then
           Let lngColLow = LBound(vecHeaders)
           Let lngColCount = (UBound(vecHeaders) - lngColLow) + 1&
+          If lngColCount <= 0& Or lngColCount > wsTarget.Columns.Count Then
+               Let booPass = False
+               Let StrError = sFn & ": Table width must be between 1 and " & VBA.CStr(wsTarget.Columns.Count) & " columns."
+          End If
+     End If
 
-          If VBA.LenB(VBA.Trim$(StrAnchorCell)) > 0& Then
+     If booPass Then
+          Let booExplicitAnchor = (VBA.LenB(VBA.Trim$(StrAnchorCell)) > 0&)
+
+          If booExplicitAnchor Then
                Set rngAnchor = wsTarget.Range(VBA.Trim$(StrAnchorCell)).Cells(1&, 1&)
+               Let lngRowStart = rngAnchor.Row
+               Let lngColInicio = rngAnchor.Column
           Else
-               If (wsTarget.ListObjects.Count = 0&) And (Excel.Application.WorksheetFunction.CountA(wsTarget.Cells) = 0&) Then
-                    Set rngAnchor = wsTarget.Range("B2")
+               Let lngRowStart = 2&
+               Let lngColInicio = 2&
+
+               If VBA.LenB(VBA.Trim$(VBA.CStr(wsTarget.Range("B2").Value2))) = 0& Then
+                   Let lngColInicio = 2&
                Else
-                    Let lngLastRow = wsTarget.UsedRange.Row + wsTarget.UsedRange.Rows.Count - 1&
-                    Set rngAnchor = wsTarget.Cells(lngLastRow + 3&, 2&)
+                   Let lngColFinalAnterior = 0&
+                    For Each loScan In wsTarget.ListObjects
+                         Let lngNextCol = loScan.HeaderRowRange.Column + loScan.HeaderRowRange.Columns.Count - 1&
+                        If lngNextCol > lngColFinalAnterior Then Let lngColFinalAnterior = lngNextCol
+                    Next loScan
+                    If wsTarget.UsedRange.Columns.Count > 0& Then
+                         Let lngNextCol = wsTarget.UsedRange.Column + wsTarget.UsedRange.Columns.Count - 1&
+                        If lngNextCol > lngColFinalAnterior Then Let lngColFinalAnterior = lngNextCol
+                    End If
+                   If lngColFinalAnterior <= 0& Then Let lngColFinalAnterior = 2&
+                   Let lngColInicio = lngColFinalAnterior + 2&
+               End If
+
+               Set rngAnchor = wsTarget.Cells(lngRowStart, lngColInicio)
+          End If
+
+          Let lngColFinal = lngColInicio + lngColCount - 1&
+          If Not dbms_asset__fnc_validate_table_fit(wsTarget, lngRowStart, 1&, lngColInicio, lngColCount, StrError) Then
+               Let strCleanSheet = dbms_asset__fnc_next_sheet_name(WbkTarget, strCleanSheet)
+               Set wsTarget = WbkTarget.Worksheets.Add(After:=WbkTarget.Worksheets(WbkTarget.Worksheets.Count))
+               Let wsTarget.Name = strCleanSheet
+               Let wsTarget.Visible = EnVisibility
+               Let lngRowStart = 2&
+               Let lngColInicio = 1&
+               Let lngColFinal = lngColInicio + lngColCount - 1&
+               Set rngAnchor = wsTarget.Cells(lngRowStart, lngColInicio)
+
+               If Not dbms_asset__fnc_validate_table_fit(wsTarget, lngRowStart, 1&, lngColInicio, lngColCount, StrError) Then
+                    Let booPass = False
                End If
           End If
 
-          Set rngHeaders = rngAnchor.Resize(1&, lngColCount)
+          If booPass Then
+               Set rngHeaders = rngAnchor.Resize(1&, lngColCount)
+               Let booPass = ResUtilFncValidateRangeSafety( _
+                    rngHeaders, True, True, pBooSilenceMode, StrError, _
+                    False, True, booDummyAF, booDummyTot, booDummyFrm, Nothing)
+          End If
 
-          ' [SLOT: SKYGUARD_DDL_CREATE] - Validate target area + perimeter gap safety
-          Let booPass = ResUtilFncValidateRangeSafety( _
-               rngHeaders, True, True, pBooSilenceMode, StrError, _
-               False, True, booDummyAF, booDummyTot, booDummyFrm, Nothing)
+          If booPass Then
+               Let strResolvedSheet = wsTarget.Name
+               Let strResolvedAnchor = rngAnchor.Address(False, False)
+          End If
      End If
 
-     ' 4. Write headers in 1 bulk COM call, create ListObject, and format columns
      If booPass Then
           ReDim vecHdrRow(1 To 1, 1 To lngColCount)
           For c = 1& To lngColCount
@@ -13338,15 +12907,21 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
      End If
 
+     Call res_util__prc_excel_alternate_optimizations(True)
+     If booStateCaptured Then
+          Let Application.ScreenUpdating = booScreenUpdating
+          Let Application.EnableEvents = booEnableEvents
+          Let Application.Calculation = lngCalculation
+     End If
+
      Let dbms_asset__fnc_create_physical_list_object = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set loNew = Nothing
      Set loScan = Nothing
      Set rngHeaders = Nothing
@@ -13357,11 +12932,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_mtd__fnc_create_xsa_db( _
-     ByRef StrError As String, _
-     Optional ByVal LngSysVisCode As Long = 0&) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_mtd__fnc_create_xsa_db(ByRef StrError As String, Optional ByVal LngSysVisCode As Long = 0&) As Boolean
+
      Const sFn As String = "dbms_mtd__fnc_create_xsa_db"
      Const cSysSheet As String = "sht_xsa_dbms"
      Dim wsScan As Excel.Worksheet
@@ -13373,10 +12946,8 @@ Private Function dbms_mtd__fnc_create_xsa_db( _
      Dim lngFoundTables As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let lngFoundTables = 0&
 
@@ -13386,7 +12957,6 @@ Private Function dbms_mtd__fnc_create_xsa_db( _
           Case Else: Let enSysVis = xlSheetVeryHidden
      End Select
 
-     ' 1. Check if master catalog tables already exist inside ThisWorkbook (idempotent)
      For Each wsScan In ThisWorkbook.Worksheets
           If VBA.StrComp(wsScan.Name, cSysSheet, vbTextCompare) = 0& Then Set wsSys = wsScan
           For Each loScan In wsScan.ListObjects
@@ -13397,52 +12967,44 @@ Private Function dbms_mtd__fnc_create_xsa_db( _
           Next loScan
      Next wsScan
 
-     ' 2. Bootstrap master catalog if not yet created
      If lngFoundTables = 0& Then
-          ' [SLOT: SKYGUARD_LEVEL0_MASTER_DBMS] - Verify ThisWorkbook structure is unlocked
           Let booPass = ResUtilFncValidateBookSafety(ThisWorkbook, False, True, m_booThisWorkBook, StrError)
 
-          ' 2A. Create tbl_xsa_dbs (Master Databases Registry)
           If booPass Then
                Let vecHdrs = Array("db_id", "db_name", "wbk_name", "default_sheet", "visibility_mode", "status", "created_at")
                Let vecTypes = Array("LONG", "STRING", "STRING", "STRING", "STRING", "STRING", "DOUBLE")
                Let booPass = dbms_asset__fnc_create_physical_list_object( _
-                    ThisWorkbook, cSysSheet, "tbl_xsa_dbs", vecHdrs, vecTypes, "B2", "TableStyleMedium2", enSysVis, StrError)
+                    ThisWorkbook, cSysSheet, "tbl_xsa_dbs", vecHdrs, vecTypes, "A2", "TableStyleMedium2", enSysVis, StrError)
           End If
 
-          ' 2B. Create tbl_xsa_reg (Tables & Schemas Registry per DB)
           If booPass Then
                Let vecHdrs = Array("reg_id", "db_name", "logical_name", "physical_name", "sheet_name", "field_ai", "field_max_id", "schema_def")
                Let vecTypes = Array("LONG", "STRING", "STRING", "STRING", "STRING", "STRING", "LONG", "STRING")
                Let booPass = dbms_asset__fnc_create_physical_list_object( _
-                    ThisWorkbook, cSysSheet, "tbl_xsa_reg", vecHdrs, vecTypes, "B8", "TableStyleMedium2", enSysVis, StrError)
+                    ThisWorkbook, cSysSheet, "tbl_xsa_reg", vecHdrs, vecTypes, "J2", "TableStyleMedium2", enSysVis, StrError)
           End If
 
-          ' 2C. Create tbl_xsa_rel (Referential Integrity & Foreign Keys Registry)
           If booPass Then
                Let vecHdrs = Array("rel_id", "db_name", "rel_name", "child_table", "child_column", "parent_table", "parent_column", "on_rules")
                Let vecTypes = Array("LONG", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING")
                Let booPass = dbms_asset__fnc_create_physical_list_object( _
-                    ThisWorkbook, cSysSheet, "tbl_xsa_rel", vecHdrs, vecTypes, "B14", "TableStyleMedium2", enSysVis, StrError)
+                    ThisWorkbook, cSysSheet, "tbl_xsa_rel", vecHdrs, vecTypes, "S2", "TableStyleMedium2", enSysVis, StrError)
           End If
 
-          ' 2D. Create tbl_xsa_ses (Active User Sessions & Concurrency Locks)
           If booPass Then
                Let vecHdrs = Array("session_token", "user_name", "machine_name", "active_db", "role_level", "started_at", "last_ping_at", "status")
                Let vecTypes = Array("STRING", "STRING", "STRING", "STRING", "STRING", "DOUBLE", "DOUBLE", "STRING")
                Let booPass = dbms_asset__fnc_create_physical_list_object( _
-                    ThisWorkbook, cSysSheet, "tbl_xsa_ses", vecHdrs, vecTypes, "B20", "TableStyleMedium2", enSysVis, StrError)
+                    ThisWorkbook, cSysSheet, "tbl_xsa_ses", vecHdrs, vecTypes, "AB2", "TableStyleMedium2", enSysVis, StrError)
           End If
 
-          ' 2E. Create tbl_xsa_usr (Optional DBMS User Accounts & Roles)
           If booPass Then
                Let vecHdrs = Array("user_id", "user_name", "credentials", "role_level", "allowed_dbs", "is_active")
                Let vecTypes = Array("LONG", "STRING", "STRING", "STRING", "STRING", "BOOL")
                Let booPass = dbms_asset__fnc_create_physical_list_object( _
-                    ThisWorkbook, cSysSheet, "tbl_xsa_usr", vecHdrs, vecTypes, "B26", "TableStyleMedium2", enSysVis, StrError)
+                    ThisWorkbook, cSysSheet, "tbl_xsa_usr", vecHdrs, vecTypes, "AK2", "TableStyleMedium2", enSysVis, StrError)
           End If
 
-          ' 2F. Sync current host session into tbl_xsa_ses
           If booPass Then
                Call ses_atom__prc_sync_session_ping(StrError)
                If VBA.LenB(StrError) > 0& Then Let booPass = False
@@ -13459,7 +13021,7 @@ Private Function dbms_mtd__fnc_create_xsa_db( _
           Let p_BooTableRelExists = True
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -13467,7 +13029,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let dbms_mtd__fnc_create_xsa_db = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set loScan = Nothing
      Set wsSys = Nothing
      Set wsScan = Nothing
@@ -13476,11 +13037,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function dbms_core__fnc_hydrate_active_db( _
      ByVal StrDBName As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_hydrate_active_db"
      Dim Ws As Excel.Worksheet
      Dim lo As Excel.ListObject
@@ -13505,15 +13067,12 @@ Private Function dbms_core__fnc_hydrate_active_db( _
      Dim booFoundDB As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booFoundDB = False
      Let strCleanDB = VBA.Trim$(StrDBName)
 
-     ' 0. If empty DB name requested, reset cleanly to Free Mode (loose tables)
      If VBA.LenB(strCleanDB) = 0& Then
           With m_udtActiveDB
                Let .HasActiveDB = False
@@ -13532,7 +13091,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
           Let m_udtSession.ActiveDbName = VBA.vbNullString
           Call ses_atom__prc_sync_session_ping(StrError)
      Else
-          ' 1. Locate tbl_xsa_dbs, tbl_xsa_reg, and tbl_xsa_rel inside ThisWorkbook
           For Each Ws In ThisWorkbook.Worksheets
                For Each lo In Ws.ListObjects
                     Select Case VBA.LCase$(lo.Name)
@@ -13548,7 +13106,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                Let StrError = sFn & ": Master DBMS catalog (XSA_DBMS) is not initialized."
           End If
 
-          ' 2. Read tbl_xsa_dbs in RAM and validate target DB existence & ACTIVE status
           If booPass Then
                If Not (lstDbs.DataBodyRange Is Nothing) Then
                     Let vecDbsMat = res_util__fnc_range_to_matrix_2d(lstDbs.Range, StrError)
@@ -13575,7 +13132,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                End If
           End If
 
-          ' 3. Hydrate m_udtActiveDB header properties & initialize O(1) dictionaries
           If booPass Then
                With m_udtActiveDB
                     Let .HasActiveDB = True
@@ -13593,7 +13149,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                End With
           End If
 
-          ' 4. Filter tbl_xsa_reg for strCleanDB and index tables in O(1)
           If booPass And Not (lstReg.DataBodyRange Is Nothing) Then
                Let vecRegAll = res_util__fnc_range_to_matrix_2d(lstReg.Range, StrError)
                If (VBA.LenB(StrError) = 0&) And VBA.IsArray(vecRegAll) Then
@@ -13622,7 +13177,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                End If
           End If
 
-          ' 5. Filter tbl_xsa_rel for strCleanDB and index Child/Parent relations in O(1)
           If booPass And Not (lstRel.DataBodyRange Is Nothing) Then
                Let vecRelAll = res_util__fnc_range_to_matrix_2d(lstRel.Range, StrError)
                If (VBA.LenB(StrError) = 0&) And VBA.IsArray(vecRelAll) Then
@@ -13644,7 +13198,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                                    Let vecRelFiltered(r, c) = vecRelAll(lngSrcRow, c)
                               Next c
 
-                              ' Index by ChildTable (Col 4)
                               Let strKey = VBA.LCase$(VBA.Trim$(VBA.CStr(vecRelFiltered(r, 4&))))
                               If res_util__fnc_native_dict_exists(m_udtActiveDB.RelationsChildDict, strKey, StrError) Then
                                    Let strPrevList = VBA.CStr(res_util__fnc_native_dict_get(m_udtActiveDB.RelationsChildDict, strKey, StrError))
@@ -13653,7 +13206,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                                    Call res_util__prc_native_dict_set(m_udtActiveDB.RelationsChildDict, strKey, VBA.CStr(r), StrError)
                               End If
 
-                              ' Index by ParentTable (Col 6)
                               Let strKey = VBA.LCase$(VBA.Trim$(VBA.CStr(vecRelFiltered(r, 6&))))
                               If res_util__fnc_native_dict_exists(m_udtActiveDB.RelationsParentDict, strKey, StrError) Then
                                    Let strPrevList = VBA.CStr(res_util__fnc_native_dict_get(m_udtActiveDB.RelationsParentDict, strKey, StrError))
@@ -13667,7 +13219,6 @@ Private Function dbms_core__fnc_hydrate_active_db( _
                End If
           End If
 
-          ' 6. Sync active database name in session UDT and tbl_xsa_ses
           If booPass Then
                Let m_udtSession.ActiveDbName = m_udtActiveDB.DbName
                Call ses_atom__prc_sync_session_ping(StrError)
@@ -13675,7 +13226,7 @@ Private Function dbms_core__fnc_hydrate_active_db( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -13683,7 +13234,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let dbms_core__fnc_hydrate_active_db = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lo = Nothing
      Set Ws = Nothing
      Set lstDbs = Nothing
@@ -13698,12 +13248,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_core__fnc_sync_reg_max_ai( _
      ByVal StrLogicalTable As String, _
      ByVal LngNewMaxAI As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_sync_reg_max_ai"
      Dim wsScan As Excel.Worksheet
      Dim loScan As Excel.ListObject
@@ -13716,10 +13266,8 @@ Private Function dbms_core__fnc_sync_reg_max_ai( _
      Dim booUpdated As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = m_udtActiveDB.HasActiveDB
      Let booUpdated = False
      Let strKey = VBA.LCase$(VBA.Trim$(StrLogicalTable))
@@ -13729,7 +13277,6 @@ Private Function dbms_core__fnc_sync_reg_max_ai( _
           Let StrError = sFn & ": Logical table name cannot be empty."
      End If
 
-     ' 1. Update in-RAM m_udtActiveDB.CatalogRegMatrix in O(1)
      If booPass Then
           If res_util__fnc_native_dict_exists(m_udtActiveDB.TablesIndexDict, strKey, StrError) Then
                Let lngRegRow = VBA.CLng(res_util__fnc_native_dict_get(m_udtActiveDB.TablesIndexDict, strKey, StrError))
@@ -13742,7 +13289,6 @@ Private Function dbms_core__fnc_sync_reg_max_ai( _
           End If
      End If
 
-     ' 2. Locate tbl_xsa_reg in ThisWorkbook and commit single cell update
      If booPass Then
           For Each wsScan In ThisWorkbook.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -13773,7 +13319,7 @@ Private Function dbms_core__fnc_sync_reg_max_ai( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -13781,7 +13327,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let dbms_core__fnc_sync_reg_max_ai = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set loScan = Nothing
      Set lstReg = Nothing
      Set wsScan = Nothing
@@ -13789,6 +13334,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_atom__fnc_parse_create_db_sql( _
      ByVal strSql As String, _
      ByRef StrOutDbName As String, _
@@ -13796,7 +13342,6 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
      ByRef StrOutVisMode As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_parse_create_db_sql"
      Dim strWork As String
      Dim strRest As String
@@ -13805,7 +13350,6 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
      Dim lngClosePos As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -13818,7 +13362,6 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
           Let strWork = VBA.Trim$(VBA.Left$(strWork, VBA.Len(strWork) - 1&))
      End If
 
-     ' 1. Validate CREATE DATABASE prefix
      If VBA.Len(strWork) <= 16& Then
           Let booPass = False
           Let StrError = sFn & ": Expected 'CREATE DATABASE <db_name>'."
@@ -13827,7 +13370,6 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
           Let StrError = sFn & ": Statement must start with 'CREATE DATABASE'."
      End If
 
-     ' 2. Extract database identifier and optional modifiers
      If booPass Then
           Let strRest = VBA.Trim$(VBA.Mid$(strWork, 16&))
           Let lngSpacePos = VBA.InStr(1&, strRest, " ")
@@ -13837,7 +13379,6 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
                Let StrOutDbName = res_util__fnc_unquote_sql_identifier(VBA.Left$(strRest, lngSpacePos - 1&), StrError)
                Let strRest = VBA.Trim$(VBA.Mid$(strRest, lngSpacePos + 1&))
 
-               ' Optional SHEET('SheetName') modifier
                Let lngSheetPos = VBA.InStr(1&, strRest, "SHEET(", vbTextCompare)
                If lngSheetPos > 0& Then
                     Let lngClosePos = VBA.InStr(lngSheetPos + 6&, strRest, ")")
@@ -13846,7 +13387,6 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
                     End If
                End If
 
-               ' Optional visibility keyword
                If VBA.InStr(1&, strRest, "VERYHIDDEN", vbTextCompare) > 0& Then
                     Let StrOutVisMode = "VERYHIDDEN"
                ElseIf VBA.InStr(1&, strRest, "HIDDEN", vbTextCompare) > 0& Then
@@ -13862,7 +13402,7 @@ Private Function dbms_atom__fnc_parse_create_db_sql( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -13872,11 +13412,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_mtd__fnc_create_db( _
-     ByVal StrQuery As String, _
-     Optional ByVal LngSysVisCode As Long = 0&) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_mtd__fnc_create_db(ByVal StrQuery As String, Optional ByVal LngSysVisCode As Long = 0&) As Boolean
+
      Const sFn As String = "dbms_mtd__fnc_create_db"
      Dim wsScan As Excel.Worksheet
      Dim wsNewDB As Excel.Worksheet
@@ -13890,28 +13428,24 @@ Private Function dbms_mtd__fnc_create_db( _
      Dim strErr As String
      Dim enVis As Excel.XlSheetVisibility
      Dim lngRows As Long
-     Dim lngMaxId As Long
+     Dim LngMaxId As Long
      Dim r As Long
      Dim booExistsSheet As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
-     Let lngMaxId = 0&
+     Let LngMaxId = 0&
      Let booExistsSheet = False
      Let m_booHasError = False
      Let pStrMsgResponse = VBA.vbNullString
 
-     ' 1. Authorize DDL_DB privilege & parse CREATE DATABASE statement
      Let booPass = ses_core__fnc_check_role_permission("DDL_DB", VBA.vbNullString, strErr)
      If booPass Then Let booPass = dbms_atom__fnc_parse_create_db_sql(StrQuery, StrDBName, strSheetName, strVisMode, strErr)
 
-     ' 2. Implicitly bootstrap master DBMS catalog if not yet created
      If booPass Then Let booPass = dbms_mtd__fnc_create_xsa_db(strErr, LngSysVisCode)
      
-     ' 3. Locate tbl_xsa_dbs inside ThisWorkbook & verify unique db_name
      If booPass Then
           For Each wsScan In ThisWorkbook.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -13929,7 +13463,7 @@ Private Function dbms_mtd__fnc_create_db( _
                     Let lngRows = UBound(vecMat, 1&)
                     For r = 2& To lngRows
                          If VBA.IsNumeric(vecMat(r, 1&)) Then
-                              If VBA.CLng(vecMat(r, 1&)) > lngMaxId Then Let lngMaxId = VBA.CLng(vecMat(r, 1&))
+                              If VBA.CLng(vecMat(r, 1&)) > LngMaxId Then Let LngMaxId = VBA.CLng(vecMat(r, 1&))
                          End If
                          If VBA.StrComp(VBA.Trim$(VBA.CStr(vecMat(r, 2&))), StrDBName, vbTextCompare) = 0& Then
                               Let booPass = False
@@ -13940,7 +13474,6 @@ Private Function dbms_mtd__fnc_create_db( _
           End If
      End If
 
-     ' 4. Create dedicated database worksheet in ThisWorkbook & append catalog record
      If booPass Then
           Select Case strVisMode
                Case "VERYHIDDEN": Let enVis = xlSheetVeryHidden
@@ -13954,7 +13487,7 @@ Private Function dbms_mtd__fnc_create_db( _
                Let wsNewDB.Visible = enVis
           End If
 
-          Let vecNewRow(1&, 1&) = lngMaxId + 1&
+          Let vecNewRow(1&, 1&) = LngMaxId + 1&
           Let vecNewRow(1&, 2&) = StrDBName
           Let vecNewRow(1&, 3&) = ThisWorkbook.Name
           Let vecNewRow(1&, 4&) = strSheetName
@@ -13965,7 +13498,6 @@ Private Function dbms_mtd__fnc_create_db( _
           Let booPass = res_asset__fnc_append_block_to_list_object(lstDbs, vecNewRow, strErr, False)
      End If
 
-     ' 5. Hydrate newly created database in RAM immediately
      If booPass Then Let booPass = dbms_core__fnc_hydrate_active_db(StrDBName, strErr)
 
      If booPass Then
@@ -13975,7 +13507,7 @@ Private Function dbms_mtd__fnc_create_db( _
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -13984,7 +13516,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let dbms_mtd__fnc_create_db = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set loScan = Nothing
      Set lstDbs = Nothing
      Set wsNewDB = Nothing
@@ -13994,13 +13525,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_atom__fnc_purge_catalog_rows_by_db( _
      ByRef LstCatalog As Excel.ListObject, _
      ByVal LngDbColIdx As Long, _
      ByVal StrDBName As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_purge_catalog_rows_by_db"
      Dim vecSrc As Variant
      Dim vecClean() As Variant
@@ -14012,7 +13543,6 @@ Private Function dbms_atom__fnc_purge_catalog_rows_by_db( _
      Dim c As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14049,7 +13579,7 @@ Private Function dbms_atom__fnc_purge_catalog_rows_by_db( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -14062,11 +13592,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_mtd__fnc_drop_db( _
-     ByVal StrDBName As String, _
-     ByVal BooForceCascade As Boolean) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_mtd__fnc_drop_db(ByVal StrDBName As String, ByVal BooForceCascade As Boolean) As Boolean
+
      Const sFn As String = "dbms_mtd__fnc_drop_db"
      Dim wsScan As Excel.Worksheet
      Dim loScan As Excel.ListObject
@@ -14083,7 +13611,6 @@ Private Function dbms_mtd__fnc_drop_db( _
      Dim booFoundDB As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14098,14 +13625,12 @@ Private Function dbms_mtd__fnc_drop_db( _
           Let strErr = sFn & ": Target database name cannot be empty."
      End If
 
-     ' 1. Authorize DDL_DB privilege & purge expired TTL sessions
      If booPass Then Let booPass = ses_core__fnc_check_role_permission("DDL_DB", strCleanDB, strErr)
      If booPass Then
           Call ses_core__prc_purge_expired_sessions(ThisWorkbook, strErr)
           If VBA.LenB(strErr) > 0& Then Let booPass = False
      End If
 
-     ' 2. Locate catalog tables inside ThisWorkbook
      If booPass Then
           For Each wsScan In ThisWorkbook.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -14124,7 +13649,6 @@ Private Function dbms_mtd__fnc_drop_db( _
           End If
      End If
 
-     ' 3. Verify database exists in tbl_xsa_dbs
      If booPass And Not (lstDbs.DataBodyRange Is Nothing) Then
           Let vecMat = res_util__fnc_range_to_matrix_2d(lstDbs.Range, strErr)
           If (VBA.LenB(strErr) = 0&) And VBA.IsArray(vecMat) Then
@@ -14140,7 +13664,6 @@ Private Function dbms_mtd__fnc_drop_db( _
           Let strErr = sFn & ": Database '" & strCleanDB & "' does not exist."
      End If
 
-     ' 4. Enforce strict session concurrency lock check
      If booPass Then
           If (VBA.StrComp(m_udtActiveDB.DbName, strCleanDB, vbTextCompare) = 0&) And (Not BooForceCascade) Then
                Let booPass = False
@@ -14166,7 +13689,6 @@ Private Function dbms_mtd__fnc_drop_db( _
           End If
      End If
 
-     ' 5. Delete physical ListObjects belonging to strCleanDB
      If booPass And Not (lstReg.DataBodyRange Is Nothing) Then
           Let vecMat = res_util__fnc_range_to_matrix_2d(lstReg.Range, strErr)
           If (VBA.LenB(strErr) = 0&) And VBA.IsArray(vecMat) Then
@@ -14186,7 +13708,6 @@ Private Function dbms_mtd__fnc_drop_db( _
           End If
      End If
 
-     ' 6. Purge catalog rows (rel -> reg -> dbs) and disconnect RAM if active
      If booPass Then Let booPass = dbms_atom__fnc_purge_catalog_rows_by_db(lstRel, 2&, strCleanDB, strErr)
      If booPass Then Let booPass = dbms_atom__fnc_purge_catalog_rows_by_db(lstReg, 2&, strCleanDB, strErr)
      If booPass Then Let booPass = dbms_atom__fnc_purge_catalog_rows_by_db(lstDbs, 2&, strCleanDB, strErr)
@@ -14201,7 +13722,7 @@ Private Function dbms_mtd__fnc_drop_db( _
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -14210,7 +13731,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let dbms_mtd__fnc_drop_db = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set loScan = Nothing
      Set lstDbs = Nothing
      Set lstReg = Nothing
@@ -14221,9 +13741,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_mtd__fnc_drop_xsa_db"
      Dim wsScan As Excel.Worksheet
      Dim loScan As Excel.ListObject
@@ -14237,7 +13757,6 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
      Dim r As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14246,14 +13765,12 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
      Let m_booHasError = False
      Let pStrMsgResponse = VBA.vbNullString
 
-     ' 1. Enforce SYSADMIN privilege & purge expired TTL sessions
      Let booPass = ses_core__fnc_check_role_permission("ADMIN_SESSION", VBA.vbNullString, strErr)
      If booPass Then
           Call ses_core__prc_purge_expired_sessions(ThisWorkbook, strErr)
           Let booPass = (VBA.LenB(strErr) = 0&)
      End If
 
-     ' 2. Locate master catalog tables inside ThisWorkbook
      If booPass Then
           For Each wsScan In ThisWorkbook.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -14270,7 +13787,6 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
           End If
      End If
 
-     ' 3. Block destruction if any external user session is currently active
      If booPass And (Not lstSes Is Nothing) Then
           If Not (lstSes.DataBodyRange Is Nothing) Then
                Let vecMat = res_util__fnc_range_to_matrix_2d(lstSes.Range, strErr)
@@ -14290,7 +13806,6 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
           End If
      End If
 
-     ' 4. Inspect registered user databases in tbl_xsa_dbs
      Let vecMat = Empty
      If booPass And (Not lstDbs.DataBodyRange Is Nothing) Then
           Let vecMat = res_util__fnc_range_to_matrix_2d(lstDbs.Range, strErr)
@@ -14305,7 +13820,6 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
           End If
      End If
 
-     ' 5. Require explicit user consent before destroying Master DBMS
      If booPass Then
           If pBooSilenceMode And (Not BooForceCascade) Then
                Let booPass = False
@@ -14321,7 +13835,6 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
           End If
      End If
 
-     ' 6. Cascade-drop existing user databases if authorized
      If booPass And (lngDbCount > 0&) And VBA.IsArray(vecMat) Then
           For r = 2& To UBound(vecMat, 1&)
                If booPass Then
@@ -14332,7 +13845,6 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
           Next r
      End If
 
-     ' 7. Delete the 5 physical Master Catalog ListObjects in ThisWorkbook
      If booPass Then
           For Each wsScan In ThisWorkbook.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -14352,7 +13864,7 @@ Private Function dbms_mtd__fnc_drop_xsa_db(ByVal BooForceCascade As Boolean) As 
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -14361,7 +13873,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let dbms_mtd__fnc_drop_xsa_db = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set loScan = Nothing
      Set lstDbs = Nothing
      Set lstSes = Nothing
@@ -14370,9 +13881,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub dbms_atom__prc_parse_schema_def(ByRef UdtTable As TXsaActiveTable)
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__prc_parse_schema_def"
      Dim vecFields() As String
      Dim vecTokens() As String
@@ -14381,7 +13892,6 @@ Private Sub dbms_atom__prc_parse_schema_def(ByRef UdtTable As TXsaActiveTable)
      Dim c As Long
      Dim t As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let lngCols = UdtTable.ColCount
@@ -14421,21 +13931,20 @@ Private Sub dbms_atom__prc_parse_schema_def(ByRef UdtTable As TXsaActiveTable)
           End If
      End If
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      Erase vecFields
      Erase vecTokens
      Let strToken = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function dbms_core__fnc_resolve_table_in_ram( _
      ByVal StrTableRef As String, _
      ByRef UdtOutTable As TXsaActiveTable, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_resolve_table_in_ram"
      Dim wsTarget As Excel.Worksheet
      Dim lstTarget As Excel.ListObject
@@ -14445,7 +13954,6 @@ Private Function dbms_core__fnc_resolve_table_in_ram( _
      Dim c As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14456,7 +13964,6 @@ Private Function dbms_core__fnc_resolve_table_in_ram( _
           Let StrError = sFn & ": Table reference cannot be empty."
      End If
 
-     ' 1. Resolve table metadata from TXsaActiveDB (O(1) RAM) or loose ListObject
      If booPass And m_udtActiveDB.HasActiveDB Then
           Let strKey = VBA.LCase$(strCleanName)
           If Not res_util__fnc_native_dict_exists(m_udtActiveDB.TablesIndexDict, strKey, StrError) Then
@@ -14508,7 +14015,6 @@ Private Function dbms_core__fnc_resolve_table_in_ram( _
           End If
      End If
 
-     ' 2. Single COM-Edge read via range_to_matrix_2d & immediate ListObject release
      If booPass Then
           Let UdtOutTable.DataMatrix = res_util__fnc_range_to_matrix_2d(lstTarget.Range, StrError)
           Set lstTarget = Nothing
@@ -14516,7 +14022,6 @@ Private Function dbms_core__fnc_resolve_table_in_ram( _
           Let booPass = (VBA.LenB(StrError) = 0&) And VBA.IsArray(UdtOutTable.DataMatrix)
      End If
 
-     ' 3. Hydrate column arrays & AI index in RAM (100% COM-free)
      If booPass Then
           Let UdtOutTable.RowCount = UBound(UdtOutTable.DataMatrix, 1&) - 1&
           Let UdtOutTable.ColCount = UBound(UdtOutTable.DataMatrix, 2&)
@@ -14532,7 +14037,7 @@ Private Function dbms_core__fnc_resolve_table_in_ram( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -14544,6 +14049,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_atom__fnc_coerce_and_validate_cell( _
      ByRef varCellVal As Variant, _
      ByVal strColName As String, _
@@ -14552,14 +14058,12 @@ Private Function dbms_atom__fnc_coerce_and_validate_cell( _
      ByVal VarDefault As Variant, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_coerce_and_validate_cell"
      Dim strNormType As String
      Dim strRaw As String
      Dim booIsEmptyOrNull As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14571,13 +14075,11 @@ Private Function dbms_atom__fnc_coerce_and_validate_cell( _
           End If
      End If
 
-     ' 1. Apply column DEFAULT if empty/null and DEFAULT is defined
      If booIsEmptyOrNull And (Not VBA.IsEmpty(VarDefault)) Then
           Let varCellVal = VarDefault
           Let booIsEmptyOrNull = False
      End If
 
-     ' 2. Enforce NOT NULL constraint
      If booIsEmptyOrNull Then
           Let varCellVal = Empty
           If BooNotNull Then
@@ -14586,7 +14088,6 @@ Private Function dbms_atom__fnc_coerce_and_validate_cell( _
           End If
      End If
 
-     ' 3. Coerce and validate strict SQL column data type
      If booPass And (Not booIsEmptyOrNull) Then
           Select Case strNormType
                Case "LONG", "INT", "INTEGER", "BYTE", "LONGLONG"
@@ -14632,7 +14133,7 @@ Private Function dbms_atom__fnc_coerce_and_validate_cell( _
           End Select
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -14642,13 +14143,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_core__fnc_validate_schema_and_ri( _
      ByRef UdtTable As TXsaActiveTable, _
      ByRef VecMatrix As Variant, _
      ByVal EnOp As En_XSA_CRUD, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_validate_schema_and_ri"
      Dim UdtParent As TXsaActiveTable
      Dim dicPk As Variant
@@ -14669,7 +14170,6 @@ Private Function dbms_core__fnc_validate_schema_and_ri( _
      Dim k As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14678,7 +14178,6 @@ Private Function dbms_core__fnc_validate_schema_and_ri( _
           Let lngRows = UBound(VecMatrix, 1&)
           Let lngCols = UBound(VecMatrix, 2&)
 
-          ' 1. Domain coercion, DEFAULT application, and NOT NULL validation
           For r = 2& To lngRows
                For c = 1& To lngCols
                     If booPass And (c <= UdtTable.ColCount) Then
@@ -14689,7 +14188,6 @@ Private Function dbms_core__fnc_validate_schema_and_ri( _
                Next c
           Next r
 
-          ' 2. Primary Key uniqueness validation in O(1) via NativeDict
           For c = 1& To UdtTable.ColCount
                If booPass And UdtTable.ColIsPK(c) Then
                     Let dicPk = res_util__fnc_create_native_dict(StrError)
@@ -14716,7 +14214,6 @@ Private Function dbms_core__fnc_validate_schema_and_ri( _
                End If
           Next c
 
-          ' 3. Foreign Key referential validation against Parent tables (tbl_xsa_rel)
           Let strTableKey = VBA.LCase$(UdtTable.LogicalName)
           If booPass And res_util__fnc_native_dict_exists(m_udtActiveDB.RelationsChildDict, strTableKey, StrError) Then
                Let vecRelIndices = VBA.Split(VBA.CStr(res_util__fnc_native_dict_get(m_udtActiveDB.RelationsChildDict, strTableKey, StrError)), ",")
@@ -14762,7 +14259,7 @@ Private Function dbms_core__fnc_validate_schema_and_ri( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -14775,6 +14272,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_atom__fnc_apply_child_ri_action( _
      ByRef udtChild As TXsaActiveTable, _
      ByVal LngChildCol As Long, _
@@ -14783,7 +14281,6 @@ Private Function dbms_atom__fnc_apply_child_ri_action( _
      ByVal StrRule As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_apply_child_ri_action"
      Dim udtTxSpec As TXsaTxTargetSpec
      Dim lstChild As Excel.ListObject
@@ -14799,7 +14296,6 @@ Private Function dbms_atom__fnc_apply_child_ri_action( _
      Dim c As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14811,7 +14307,6 @@ Private Function dbms_atom__fnc_apply_child_ri_action( _
           Let lngCols = UBound(vecSrc, 2&)
           Set colKeep = New VBA.Collection
 
-          ' 1. Scan child rows in RAM against affected parent keys (O(1) NativeDict)
           For r = 2& To lngRows
                Let strKey = VBA.LCase$(VBA.Trim$(VBA.CStr(vecSrc(r, LngChildCol))))
                If (VBA.LenB(strKey) > 0&) And res_util__fnc_native_dict_exists(dicKeyMap, strKey, StrError) Then
@@ -14836,7 +14331,6 @@ Private Function dbms_atom__fnc_apply_child_ri_action( _
                End If
           Next r
 
-          ' 2. Commit child table changes in 1 COM-Edge write if rows were affected
           If booPass And (lngMatches > 0&) Then
                Set lstChild = ThisWorkbook.Worksheets(udtChild.WorksheetName).ListObjects(udtChild.PhysicalName)
                Let udtTxSpec = tra_atom__fnc_tx_spec_from_dbms(udtChild, StrError)
@@ -14862,7 +14356,7 @@ Private Function dbms_atom__fnc_apply_child_ri_action( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -14876,6 +14370,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_core__fnc_propagate_ri_cascade( _
      ByRef UdtParent As TXsaActiveTable, _
      ByRef VecOldKeys As Variant, _
@@ -14884,7 +14379,6 @@ Private Function dbms_core__fnc_propagate_ri_cascade( _
      ByRef StrError As String, _
      Optional ByVal StrVisitedPath As String = "|") As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_propagate_ri_cascade"
      Dim udtChild As TXsaActiveTable
      Dim dicKeyMap As Variant
@@ -14907,7 +14401,6 @@ Private Function dbms_core__fnc_propagate_ri_cascade( _
      Dim r As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -14977,7 +14470,7 @@ Private Function dbms_core__fnc_propagate_ri_cascade( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -14990,23 +14483,19 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_atom__fnc_build_describe_matrix( _
-     ByRef UdtTable As TXsaActiveTable, _
-     ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_atom__fnc_build_describe_matrix(ByRef UdtTable As TXsaActiveTable, ByRef StrError As String) As Variant
+
      Const sFn As String = "dbms_atom__fnc_build_describe_matrix"
      Dim vecOut() As Variant
      Dim lngCols As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let lngCols = UdtTable.ColCount
      ReDim vecOut(1 To lngCols + 1&, 1 To 6)
 
-     ' 1. Populate standard DESCRIBE headers
      Let vecOut(1&, 1&) = "column_name"
      Let vecOut(1&, 2&) = "data_type"
      Let vecOut(1&, 3&) = "is_pk"
@@ -15014,7 +14503,6 @@ Private Function dbms_atom__fnc_build_describe_matrix( _
      Let vecOut(1&, 5&) = "is_not_null"
      Let vecOut(1&, 6&) = "default_value"
 
-     ' 2. Project column metadata from TXsaActiveTable in RAM
      For c = 1& To lngCols
           Let vecOut(c + 1&, 1&) = UdtTable.ColNames(c)
           Let vecOut(c + 1&, 2&) = UdtTable.ColTypes(c)
@@ -15026,7 +14514,7 @@ Private Function dbms_atom__fnc_build_describe_matrix( _
 
      Let dbms_atom__fnc_build_describe_matrix = vecOut
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let StrError = sFn & ": " & VBA.Err.Description
      End If
@@ -15035,13 +14523,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_core__fnc_introspect_catalog( _
      ByVal strSql As String, _
      ByRef BooOutHandled As Boolean, _
      ByRef VecOutMatrix As Variant, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_introspect_catalog"
      Dim udtTbl As TXsaActiveTable
      Dim wsScan As Excel.Worksheet
@@ -15057,7 +14545,6 @@ Private Function dbms_core__fnc_introspect_catalog( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -15067,7 +14554,6 @@ Private Function dbms_core__fnc_introspect_catalog( _
      If VBA.Right$(strWork, 1&) = ";" Then Let strWork = VBA.Trim$(VBA.Left$(strWork, VBA.Len(strWork) - 1&))
      Let strUpper = VBA.UCase$(strWork)
 
-     ' 1. Route SHOW DATABASES / SHOW SESSIONS (ThisWorkbook master catalog)
      If (strUpper = "SHOW DATABASES") Or (strUpper = "SHOW SESSIONS") Then
           Let BooOutHandled = True
           For Each wsScan In ThisWorkbook.Worksheets
@@ -15085,7 +14571,6 @@ Private Function dbms_core__fnc_introspect_catalog( _
                Let booPass = (VBA.LenB(StrError) = 0&)
           End If
 
-     ' 2. Route SHOW TABLES / SHOW RELATIONS (O(1) from active DB RAM cache)
      ElseIf (strUpper = "SHOW TABLES") Or (strUpper = "SHOW RELATIONS") Then
           Let BooOutHandled = True
           If Not m_udtActiveDB.HasActiveDB Then
@@ -15116,7 +14601,6 @@ Private Function dbms_core__fnc_introspect_catalog( _
                Let VecOutMatrix = vecMat
           End If
 
-     ' 3. Route DESCRIBE <table> (or DESC <table>)
      ElseIf (VBA.Left$(strUpper, 9&) = "DESCRIBE ") Or (VBA.Left$(strUpper, 5&) = "DESC ") Then
           Let BooOutHandled = True
           Let strTargetTbl = VBA.Trim$(VBA.Mid$(strWork, IIf(VBA.Left$(strUpper, 9&) = "DESCRIBE ", 10&, 6&)))
@@ -15127,7 +14611,7 @@ Private Function dbms_core__fnc_introspect_catalog( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -15141,6 +14625,8 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function dbms_atom__fnc_parse_create_table_ddl( _
      ByVal strSql As String, _
      ByRef StrOutTableName As String, _
@@ -15154,7 +14640,6 @@ Private Function dbms_atom__fnc_parse_create_table_ddl( _
      ByRef StrOutStyle As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_parse_create_table_ddl"
      Dim colCols As VBA.Collection
      Dim colTokens As VBA.Collection
@@ -15183,7 +14668,6 @@ Private Function dbms_atom__fnc_parse_create_table_ddl( _
      Dim i As Long
      Dim t As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -15206,7 +14690,6 @@ Private Function dbms_atom__fnc_parse_create_table_ddl( _
           Let StrError = sFn & ": Invalid CREATE TABLE syntax."
      End If
 
-     ' 1. Extract table name, column block, and trailing AT / STYLE modifiers
      If booPass Then
           Let StrOutTableName = res_util__fnc_unquote_sql_identifier(VBA.Trim$(VBA.Mid$(strWork, 14&, lngOpenParen - 14&)), StrError)
           Let strColsBody = VBA.Trim$(VBA.Mid$(strWork, lngOpenParen + 1&, lngCloseParen - lngOpenParen - 1&))
@@ -15236,7 +14719,6 @@ Private Function dbms_atom__fnc_parse_create_table_ddl( _
           End If
      End If
 
-     ' 2. Split column definitions at top-level commas and extract metadata + FK(...)
      If booPass Then
           Set colCols = res_util__fnc_split_top_level_by_delimiter(strColsBody, ",", StrError)
           Let booPass = (VBA.LenB(StrError) = 0&) And (colCols.Count > 0&)
@@ -15276,7 +14758,7 @@ Private Function dbms_atom__fnc_parse_create_table_ddl( _
           Next i
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -15288,12 +14770,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function dbms_atom__fnc_parse_column_spec( _
      ByVal StrColSpec As String, _
      ByRef UdtOutSpec As TXsaAlterSpec, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_parse_column_spec"
      Dim colTokens As VBA.Collection
      Dim strWork As String
@@ -15307,10 +14790,8 @@ Private Function dbms_atom__fnc_parse_column_spec( _
      Dim t As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let UdtOutSpec.ColumnName = VBA.vbNullString
      Let UdtOutSpec.ColumnType = "VARIANT"
@@ -15331,7 +14812,6 @@ Private Function dbms_atom__fnc_parse_column_spec( _
           Let StrError = sFn & ": Empty column specification."
      End If
 
-     ' 1. Extract inline FK(parent_tbl.parent_col [ON DELETE ...] [ON UPDATE ...])
      If booPass Then
           Let lngPos = VBA.InStr(1&, strWork, "FK(", vbTextCompare)
           If lngPos > 0& Then
@@ -15369,7 +14849,6 @@ Private Function dbms_atom__fnc_parse_column_spec( _
           End If
      End If
 
-     ' 2. Tokenize column name, SQL type, and column-level constraints
      If booPass Then
           Set colTokens = res_util__fnc_split_top_level_by_delimiter(strWork, " ", StrError)
           If colTokens.Count < 2& Then
@@ -15405,7 +14884,7 @@ Private Function dbms_atom__fnc_parse_column_spec( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -15416,12 +14895,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_atom__fnc_parse_alter_table_ddl( _
      ByVal strSql As String, _
      ByRef UdtOutSpec As TXsaAlterSpec, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_atom__fnc_parse_alter_table_ddl"
      Dim strWork As String
      Dim strRest As String
@@ -15436,10 +14915,8 @@ Private Function dbms_atom__fnc_parse_alter_table_ddl( _
      Dim lngRefPos As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let strWork = res_util__fnc_normalize_whitespace(VBA.Trim$(strSql), StrError)
      If VBA.Right$(strWork, 1&) = ";" Then Let strWork = VBA.Trim$(VBA.Left$(strWork, VBA.Len(strWork) - 1&))
@@ -15449,7 +14926,6 @@ Private Function dbms_atom__fnc_parse_alter_table_ddl( _
           Let StrError = sFn & ": Statement must start with 'ALTER TABLE <table_name>'."
      End If
 
-     ' 1. Extract target table name and action body
      If booPass Then
           Let strRest = VBA.Trim$(VBA.Mid$(strWork, 13&))
           Let lngSpacePos = res_util__fnc_find_top_level_symbol(strRest, " ", StrError)
@@ -15463,7 +14939,6 @@ Private Function dbms_atom__fnc_parse_alter_table_ddl( _
           End If
      End If
 
-     ' 2. Identify primary ALTER action verb and delegate parsing
      If booPass Then
           Let lngSpacePos = VBA.InStr(1&, strActionBody, " ")
           If lngSpacePos = 0& Then
@@ -15549,7 +15024,7 @@ Private Function dbms_atom__fnc_parse_alter_table_ddl( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -15559,11 +15034,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_core__fnc_execute_alter_table( _
-     ByVal strSql As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_core__fnc_execute_alter_table(ByVal strSql As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "dbms_core__fnc_execute_alter_table"
      Dim udtSpec As TXsaAlterSpec
      Dim udtDirs As TXsaDirectives
@@ -15605,16 +15078,13 @@ Private Function dbms_core__fnc_execute_alter_table( _
      Dim booNeedsRehydrate As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booNeedsRehydrate = False
      Let booPrevThisWbk = m_booThisWorkBook
      Let strCleanSql = VBA.Trim$(strSql)
 
-     ' 1. Extract XSA directives (OWN_APP_TABLE) & tokenize Free Mode refs
      Let booPass = res_atom__fnc_lexer_xsa_directives(strCleanSql, udtDirs, StrError, False)
      If booPass Then
           If m_udtActiveDB.HasActiveDB Or udtDirs.xsaOwnAppTable Then Let m_booThisWorkBook = True
@@ -15626,7 +15096,6 @@ Private Function dbms_core__fnc_execute_alter_table( _
           Let StrError = VBA.vbNullString
      End If
 
-     ' 2. Resolve TXsaActiveTable in RAM & locate physical Excel.ListObject
      If booPass Then Let booPass = dbms_core__fnc_resolve_table_in_ram(udtSpec.TargetTableClean, udtTbl, StrError)
      If booPass Then
           Set lstTarget = Excel.Application.Workbooks(udtTbl.WorkbookName).Worksheets(udtTbl.WorksheetName).ListObjects(udtTbl.PhysicalName)
@@ -15636,7 +15105,6 @@ Private Function dbms_core__fnc_execute_alter_table( _
           End If
      End If
 
-     ' 3. Locate target column index in RAM when applicable
      If booPass And (VBA.LenB(udtSpec.ColumnName) > 0&) And (udtSpec.ActionType <> "ADD_COL") Then
           Let lngColIdx = 0&
           For c = 1& To udtTbl.ColCount
@@ -15648,7 +15116,6 @@ Private Function dbms_core__fnc_execute_alter_table( _
           End If
      End If
 
-     ' 4. Semantic validation in RAM before touching COM
      If booPass Then
           Select Case udtSpec.ActionType
                Case "ADD_COL"
@@ -15719,7 +15186,6 @@ Private Function dbms_core__fnc_execute_alter_table( _
           End Select
      End If
 
-     ' 5. SkyGuard safety audit & Copy-on-Write TX snapshot capture (User Table + DBMS Catalogs)
      If booPass Then
           Let booPass = ResUtilFncValidateRangeSafety( _
                lstTarget.HeaderRowRange.Cells(1&, 1&), True, False, pBooSilenceMode, StrError, _
@@ -15755,7 +15221,6 @@ Private Function dbms_core__fnc_execute_alter_table( _
           If booPass And booTotals Then Let booPass = ResUtilFncSuspendTotalsRow(lstTarget.Range, colTotalsState, StrError)
      End If
 
-     ' 6. Surgical COM execution on Excel.ListObject (preserves adjacent formulas)
      If booPass Then
           Select Case udtSpec.ActionType
                Case "ADD_COL"
@@ -15805,7 +15270,6 @@ Private Function dbms_core__fnc_execute_alter_table( _
      If booAutoFilter Then Call ResUtilFncRestoreAutofilter(lstTarget.Range, colFilterState, StrError)
      If booTotals Then Call ResUtilFncRestoreTotalsRow(lstTarget.Range, colTotalsState, StrError)
 
-     ' 7. Sync DBMS Master Catalog (O(1) on tbl_xsa_reg / surgical on tbl_xsa_rel)
      If booPass And udtTbl.IsRegistered Then
 
           If udtSpec.ActionType = "RENAME_TBL" Then
@@ -15886,7 +15350,7 @@ Private Function dbms_core__fnc_execute_alter_table( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Let m_booThisWorkBook = booPrevThisWbk
      If VBA.Err.Number <> 0& Then
           If booAutoFilter Then Call ResUtilFncRestoreAutofilter(lstTarget.Range, colFilterState, StrError)
@@ -15903,11 +15367,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
     Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_core__fnc_execute_create_table( _
-     ByVal strSql As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_core__fnc_execute_create_table(ByVal strSql As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "dbms_core__fnc_execute_create_table"
      Dim wsScan As Excel.Worksheet
      Dim loScan As Excel.ListObject
@@ -15926,25 +15388,25 @@ Private Function dbms_core__fnc_execute_create_table( _
      Dim strSheet As String
      Dim strAnchor As String
      Dim strStyle As String
+     Dim strResolvedSheet As String
+     Dim strResolvedAnchor As String
+     Dim strRegistrySchema As String
      Dim booPass As Boolean
      Dim lngNextRegId As Long
      Dim lngNextRelId As Long
      Dim k As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = m_udtActiveDB.HasActiveDB
      If Not booPass Then Let StrError = sFn & ": No active database connected. Call XSAUseDB first."
 
-     ' 1. Parse CREATE TABLE DDL & inline FK specifications
      If booPass Then
           Let booPass = dbms_atom__fnc_parse_create_table_ddl( _
                strSql, strTableName, vecHeaders, vecTypes, strAIField, strSchemaDef, _
                colFkSpecs, strSheet, strAnchor, strStyle, StrError)
      End If
 
-     ' 2. Enforce unique logical table name & verify parent FK tables exist in active DB
      If booPass Then
           If res_util__fnc_native_dict_exists(m_udtActiveDB.TablesIndexDict, VBA.LCase$(strTableName), StrError) Then
                Let booPass = False
@@ -15964,15 +15426,14 @@ Private Function dbms_core__fnc_execute_create_table( _
           Next k
      End If
 
-     ' 3. Create physical ListObject in ThisWorkbook
      If booPass Then
           If VBA.LenB(strSheet) = 0& Then Let strSheet = m_udtActiveDB.DefaultSheetName
           Let strPhysName = "lo_" & m_udtActiveDB.DbName & "_" & strTableName
           Let booPass = dbms_asset__fnc_create_physical_list_object( _
-               ThisWorkbook, strSheet, strPhysName, vecHeaders, vecTypes, strAnchor, strStyle, xlSheetVisible, StrError)
+               ThisWorkbook, strSheet, strPhysName, vecHeaders, vecTypes, strAnchor, strStyle, xlSheetVisible, _
+               StrError, strResolvedSheet, strResolvedAnchor)
      End If
 
-     ' 4. Register table in tbl_xsa_reg and inline FKs in tbl_xsa_rel
      If booPass Then
           For Each wsScan In ThisWorkbook.Worksheets
                For Each loScan In wsScan.ListObjects
@@ -15984,8 +15445,13 @@ Private Function dbms_core__fnc_execute_create_table( _
           Let lngNextRegId = IIf(lstReg.DataBodyRange Is Nothing, 1&, lstReg.ListRows.Count + 1&)
           Let vecRegRow(1&, 1&) = lngNextRegId: Let vecRegRow(1&, 2&) = m_udtActiveDB.DbName
           Let vecRegRow(1&, 3&) = strTableName: Let vecRegRow(1&, 4&) = strPhysName
-          Let vecRegRow(1&, 5&) = strSheet: Let vecRegRow(1&, 6&) = strAIField
-          Let vecRegRow(1&, 7&) = 0&: Let vecRegRow(1&, 8&) = strSchemaDef
+          Let vecRegRow(1&, 5&) = strResolvedSheet: Let vecRegRow(1&, 6&) = strAIField
+          Let vecRegRow(1&, 7&) = 0&
+          Let strRegistrySchema = strSchemaDef
+          If (VBA.LenB(strResolvedSheet) > 0&) And (VBA.LenB(strResolvedAnchor) > 0&) Then
+               Let strRegistrySchema = strRegistrySchema & "|__XSA_AT__=" & strResolvedSheet & "!" & strResolvedAnchor
+          End If
+          Let vecRegRow(1&, 8&) = strRegistrySchema
           Let booPass = res_asset__fnc_append_block_to_list_object(lstReg, vecRegRow, StrError, False)
      End If
 
@@ -16004,10 +15470,9 @@ Private Function dbms_core__fnc_execute_create_table( _
           Next k
      End If
 
-     ' 5. Refresh in-memory active DB catalog cache
      If booPass Then Let booPass = dbms_core__fnc_hydrate_active_db(m_udtActiveDB.DbName, StrError)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -16025,7 +15490,6 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
      ByRef StrError As String, _
      Optional ByVal BooAllowBareDrop As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_core__fnc_execute_alter_or_drop_table"
      Dim udtTbl As TXsaActiveTable
      Dim udtDirs As TXsaDirectives
@@ -16057,14 +15521,12 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
      Let booPrevThisWbk = m_booThisWorkBook
      Let strCleanSql = VBA.Trim$(strSql)
 
-     ' 1. Extract XSA directives (e.g. OWN_APP_TABLE) & normalize bare table name for XSATableDrop
      Let booPass = res_atom__fnc_lexer_xsa_directives(strCleanSql, udtDirs, StrError, False)
      If booPass Then
           If m_udtActiveDB.HasActiveDB Or udtDirs.xsaOwnAppTable Then Let m_booThisWorkBook = True
@@ -16079,7 +15541,6 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
           End If
      End If
 
-     ' 2. Handle DROP TABLE [IF EXISTS] <tbl> [CASCADE] (DBMS & Free Mode)
      If booPass And (VBA.Left$(strUpper, 11&) = "DROP TABLE ") Then
           If m_booTxActive Then
                Let booPass = False
@@ -16097,7 +15558,6 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
                If Not booPass And (VBA.LenB(StrError) = 0&) Then Let StrError = sFn & ": Missing target table name in DROP TABLE."
           End If
 
-          ' 2A. DBMS Mode Execution
           If booPass And m_udtActiveDB.HasActiveDB Then
                If Not res_util__fnc_native_dict_exists(m_udtActiveDB.TablesIndexDict, VBA.LCase$(strTblName), StrError) Then
                     If Not booIfExists Then
@@ -16163,7 +15623,6 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
                     If booPass Then Let booPass = dbms_core__fnc_hydrate_active_db(m_udtActiveDB.DbName, StrError)
                End If
 
-          ' 2B. Free Mode Execution (Loose ListObject)
           ElseIf booPass Then
                Call res_asset__fnc_tokenize_sql("SELECT * FROM " & strRest, vecTokens, StrError)
                Let StrError = VBA.vbNullString
@@ -16183,7 +15642,6 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
                End If
           End If
 
-     ' 3. Handle TRUNCATE TABLE <tbl> [RESTART IDENTITY] (DBMS & Free Mode + CoW TX)
      ElseIf booPass And (VBA.Left$(strUpper, 15&) = "TRUNCATE TABLE ") Then
           Let strRest = VBA.Trim$(VBA.Mid$(strCleanSql, 16&))
           Let booCascade = (VBA.InStr(1&, strUpper, "RESTART IDENTITY", vbTextCompare) > 0&)
@@ -16231,7 +15689,7 @@ Private Function dbms_core__fnc_execute_alter_or_drop_table( _
           Let StrError = sFn & ": Unsupported DDL command '" & strSql & "'."
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Let m_booThisWorkBook = booPrevThisWbk
      If VBA.Err.Number <> 0& Then
           Let booPass = False
@@ -16245,11 +15703,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function dbms_mtd__fnc_ddl_dispatcher( _
-     ByVal StrQuery As String, _
-     Optional ByVal BooAllowBareDrop As Boolean = False) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function dbms_mtd__fnc_ddl_dispatcher(ByVal StrQuery As String, Optional ByVal BooAllowBareDrop As Boolean = False) As Boolean
+
      Const sFn As String = "dbms_mtd__fnc_ddl_dispatcher"
      Dim vecBlocks() As String
      Dim strCleanBatch As String
@@ -16260,7 +15716,6 @@ Private Function dbms_mtd__fnc_ddl_dispatcher( _
      Dim lngIdx As Long
      Dim lngOkCount As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -16274,12 +15729,10 @@ Private Function dbms_mtd__fnc_ddl_dispatcher( _
           Let strErr = sFn & ": Empty DDL SQL query string."
      End If
 
-     ' 1. Authorize DDL_TABLE privilege on active database
      If booPass Then
           Let booPass = ses_core__fnc_check_role_permission("DDL_TABLE", m_udtActiveDB.DbName, strErr)
      End If
 
-     ' 2. Split batch by top-level semicolons and dispatch each DDL statement
      If booPass Then
           Let booPass = res_atom__fnc_split_sql_blocks(strCleanBatch, vecBlocks, strErr)
      End If
@@ -16314,7 +15767,7 @@ Private Function dbms_mtd__fnc_ddl_dispatcher( _
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -16326,14 +15779,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function dbms_mtd__fnc_use_db(ByVal StrDBName As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_mtd__fnc_use_db"
      Dim strErr As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let m_booHasError = False
@@ -16351,7 +15803,7 @@ Private Function dbms_mtd__fnc_use_db(ByVal StrDBName As String) As Boolean
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -16362,6 +15814,14 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+'===============================================================================
+' SECTION 3. REGISTER SYSTEM ADMINISTRATOR (FOR AUTOINCREMENT TABLE FIELDS AI_FIELD()
+'===============================================================================
+
+'-------------------------------------------------------------------------------
+' SECTION 3. REG
+'-------------------------------------------------------------------------------
 Private Sub reg_core__prc_init_exists_registry_tables( _
      ByRef BooTableReg As Boolean, _
      ByRef BooTableRel As Boolean, _
@@ -16369,7 +15829,6 @@ Private Sub reg_core__prc_init_exists_registry_tables( _
      ByRef StrLstTableRel As String, _
      ByRef StrErrorMsg As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "reg_core__prc_init_exists_registry_tables"
      Dim lstReg As Excel.ListObject
      Dim StrError As String
@@ -16377,10 +15836,8 @@ Private Sub reg_core__prc_init_exists_registry_tables( _
      Dim lngRowUb As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let StrLstTableReg = VBA.vbNullString
      Let StrLstTableRel = VBA.vbNullString
 
@@ -16408,18 +15865,18 @@ Private Sub reg_core__prc_init_exists_registry_tables( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let StrErrorMsg = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
                          "[" & sFn & "] Error " & VBA.Err.Number & ": " & VBA.Err.Description
           Call VBA.Err.Clear
      End If
 
-     ' CLEANUP ZONE ---------------------------------------------
      Set lstReg = Nothing
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function reg_atom__fnc_get_table_metadata( _
      ByVal strTableName As String, _
      ByRef BooOutFound As Boolean, _
@@ -16429,7 +15886,6 @@ Private Function reg_atom__fnc_get_table_metadata( _
      ByRef StrError As String, _
      Optional ByRef StrOutDataTypes As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "reg_atom__fnc_get_table_metadata"
      Const sRegTableName As String = "tbl_xsa_reg"
      Dim lstReg As Excel.ListObject
@@ -16440,10 +15896,8 @@ Private Function reg_atom__fnc_get_table_metadata( _
      Dim lngRowUb As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set lstReg = Nothing
      Let vecRegData = Empty
      Let BooOutFound = False
@@ -16455,15 +15909,12 @@ Private Function reg_atom__fnc_get_table_metadata( _
      Let booPass = True
      Let strCleanTarget = VBA.Trim$(res_util__fnc_unquote_sql_identifier(strTableName, StrError))
 
-     ' 1. Validate table name input
      If VBA.LenB(strCleanTarget) = 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
                          "[" & sFn & "] Empty table name provided for metadata lookup."
      End If
 
-     ' 2. Locate tbl_xsa_reg silently (target workbook -> ActiveWorkbook -> ThisWorkbook)
-     ' FIXME 1
      If booPass Then
           If Not m_wbkTarget Is Nothing Then
                Set lstReg = res_util__fnc_find_list_object(m_wbkTarget, sRegTableName, strLookupErr)
@@ -16478,7 +15929,6 @@ Private Function reg_atom__fnc_get_table_metadata( _
           End If
      End If
 
-     ' 3. Scan tbl_xsa_reg in RAM (1-based DataBodyRange)
      If booPass And (Not lstReg Is Nothing) Then
           If Not lstReg.DataBodyRange Is Nothing Then
                Let vecRegData = lstReg.DataBodyRange.Value2
@@ -16503,7 +15953,7 @@ Private Function reg_atom__fnc_get_table_metadata( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let BooOutFound = False
@@ -16513,18 +15963,17 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let reg_atom__fnc_get_table_metadata = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Set lstReg = Nothing
      Let vecRegData = Empty
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function reg_atom__fnc_update_table_max_ai( _
      ByVal strTableName As String, _
      ByVal LngNewMaxAI As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "reg_atom__fnc_update_table_max_ai"
      Const sRegTableName As String = "tbl_xsa_reg"
      Dim lstReg As Excel.ListObject
@@ -16535,10 +15984,8 @@ Private Function reg_atom__fnc_update_table_max_ai( _
      Dim booFound As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set lstReg = Nothing
      Let strLookupErr = VBA.vbNullString
      Let booPass = reg_atom__fnc_get_table_metadata(strTableName, booFound, strFieldAI, lngOldMaxAI, lngRegRow, StrError)
@@ -16561,7 +16008,7 @@ Private Function reg_atom__fnc_update_table_max_ai( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = StrError & VBA.IIf(VBA.LenB(StrError) > 0&, " | ", VBA.vbNullString) & _
@@ -16570,17 +16017,24 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let reg_atom__fnc_update_table_max_ai = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Set lstReg = Nothing
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+'-------------------------------------------------------------------------------
+' SECTION 3. DDL
+'-------------------------------------------------------------------------------
+
+'===============================================================================
+' SECTION 2. TRANSACTIONS
+'===============================================================================
+
 Private Function tra_atom__fnc_parse_free_table_list( _
      ByVal VarTargetTables As Variant, _
      ByRef ColOutTables As VBA.Collection, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_atom__fnc_parse_free_table_list"
      Dim strRawList As String
      Dim strCurrChar As String
@@ -16595,10 +16049,8 @@ Private Function tra_atom__fnc_parse_free_table_list( _
      Dim booInQuote As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set ColOutTables = New VBA.Collection
      Let booPass = True
      Let strRawList = VBA.vbNullString
@@ -16609,13 +16061,11 @@ Private Function tra_atom__fnc_parse_free_table_list( _
      Let booInBracket = False
      Let booInQuote = False
 
-     ' 1. Validate non-empty input variant
      If VBA.IsEmpty(VarTargetTables) Or VBA.IsNull(VarTargetTables) Or VBA.IsObject(VarTargetTables) Then
           Let booPass = False
           Let StrError = sFn & ": TargetTables is required for Free Mode transactions."
      End If
 
-     ' 2A. Handle 1D Array input
      If booPass And VBA.IsArray(VarTargetTables) Then
           Let lngDim = res_util__fnc_array_dimension(VarTargetTables)
           If lngDim <> 1& Then
@@ -16640,7 +16090,6 @@ Private Function tra_atom__fnc_parse_free_table_list( _
                Next lngIdx
           End If
 
-     ' 2B. Handle delimited String input (comma ',' or semicolon ';')
      ElseIf booPass Then
           Let strRawList = VBA.Trim$(VBA.CStr(VarTargetTables))
           Let lngLen = VBA.Len(strRawList)
@@ -16698,7 +16147,6 @@ Private Function tra_atom__fnc_parse_free_table_list( _
                     Let lngIdx = lngIdx + 1&
                Loop
 
-               ' Capture trailing token after last delimiter
                If booPass Then
                     Let strToken = VBA.Trim$(VBA.Mid$(strRawList, lngStartPos, lngLen - lngStartPos + 1&))
                     If VBA.LenB(strToken) = 0& Then
@@ -16716,7 +16164,7 @@ Private Function tra_atom__fnc_parse_free_table_list( _
           Let StrError = sFn & ": No valid Free Mode target tables were provided."
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -16724,7 +16172,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let tra_atom__fnc_parse_free_table_list = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strRawList = VBA.vbNullString
      Let strCurrChar = VBA.vbNullString
      Let strNextChar = VBA.vbNullString
@@ -16733,12 +16180,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function tra_atom__fnc_resolve_free_table_spec( _
      ByVal StrRawTableRef As String, _
      ByRef UdtOutSpec As TXsaTxTargetSpec, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_atom__fnc_resolve_free_table_spec"
      Dim WbkTarget As Excel.Workbook
      Dim shtTarget As Excel.Worksheet
@@ -16756,10 +16203,8 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
      Dim booFoundLo As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set WbkTarget = Nothing
      Set shtTarget = Nothing
      Set lstTarget = Nothing
@@ -16778,7 +16223,6 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           Let StrError = sFn & ": Empty Free Mode table reference."
      End If
 
-     ' 1. Extract optional OWN_APP_TABLE user consent directive (DRY lexer reuse)
      If booPass Then
           If res_atom__fnc_lexer_xsa_get_flag_thisworkbook(strWorkRef, StrError) Then
                Let booAllowOwnApp = True
@@ -16787,7 +16231,6 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           If booPass Then Let strWorkRef = VBA.Trim$(strWorkRef)
      End If
 
-     ' 2. Decompose [Workbook]Worksheet!ListObject syntax parts
      If booPass Then
           Let lngBangPos = VBA.InStrRev(strWorkRef, "!")
           If lngBangPos > 0& Then
@@ -16816,7 +16259,6 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           End If
      End If
 
-     ' 3. Unquote and validate Excel naming conventions
      If booPass Then
           Let strWbkName = res_util__fnc_unquote_sql_identifier(strWbkName, StrError)
           Let strShtName = res_util__fnc_unquote_sql_identifier(strShtName, StrError)
@@ -16831,7 +16273,6 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           End If
      End If
 
-     ' 4. Shield reserved DBMS master catalog tables (tbl_xsa_*) unconditionally
      If booPass Then
           Let strLowerTbl = VBA.LCase$(strTblName)
           Select Case strLowerTbl
@@ -16841,7 +16282,6 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           End Select
      End If
 
-     ' 5. Resolve target Workbook respecting explicit user consent for ThisWorkbook
      If booPass Then
           If VBA.LenB(strWbkName) > 0& Then
                On Error Resume Next
@@ -16872,12 +16312,10 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           End If
      End If
 
-     ' 6. Audit workbook writability via SkyGuard (BookSafety)
      If booPass Then
           Let booPass = ResUtilFncValidateBookSafety(WbkTarget, True, True, booAllowOwnApp, StrError)
      End If
 
-     ' 7. Resolve Worksheet and ListObject directly (cross-workbook safe)
      If booPass Then
           If VBA.LenB(strShtName) > 0& Then
                For Each shtTarget In WbkTarget.Worksheets
@@ -16906,13 +16344,12 @@ Private Function tra_atom__fnc_resolve_free_table_spec( _
           End If
      End If
 
-     ' 8. Hydrate agnostic TXsaTxTargetSpec contract
      If booPass Then
           Let UdtOutSpec = tra_atom__fnc_tx_spec_from_lo(lstTarget, StrError)
           Let booPass = (VBA.LenB(StrError) = 0&)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -16920,7 +16357,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let tra_atom__fnc_resolve_free_table_spec = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lstTarget = Nothing
      Set shtTarget = Nothing
      Set WbkTarget = Nothing
@@ -16933,15 +16369,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function tra_atom__fnc_tx_spec_from_dbms( _
-     ByRef UdtTable As TXsaActiveTable, _
-     ByRef StrError As String) As TXsaTxTargetSpec
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
+Private Function tra_atom__fnc_tx_spec_from_dbms(ByRef UdtTable As TXsaActiveTable, ByRef StrError As String) As TXsaTxTargetSpec
+
      Const sFn As String = "tra_atom__fnc_tx_spec_from_dbms"
      Dim udtSpec As TXsaTxTargetSpec
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      With udtSpec
@@ -16954,7 +16387,7 @@ Private Function tra_atom__fnc_tx_spec_from_dbms( _
           Let .PrevAIMaxValue = UdtTable.AIMaxValue
      End With
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let StrError = sFn & ": " & VBA.Err.Description
      End If
@@ -16963,17 +16396,16 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function tra_atom__fnc_tx_spec_from_lo( _
      ByRef lstTarget As Excel.ListObject, _
      ByRef StrError As String) As TXsaTxTargetSpec
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_atom__fnc_tx_spec_from_lo"
      Dim udtSpec As TXsaTxTargetSpec
      Dim wsParent As Excel.Worksheet
      Dim wbkParent As Excel.Workbook
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      If Not (lstTarget Is Nothing) Then
@@ -16993,7 +16425,7 @@ Private Function tra_atom__fnc_tx_spec_from_lo( _
           Let StrError = sFn & ": LstTarget reference cannot be Nothing."
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let StrError = sFn & ": " & VBA.Err.Description
      End If
@@ -17004,16 +16436,15 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function tra_core__fnc_register_manifest_entry( _
      ByRef udtSpec As TXsaTxTargetSpec, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_core__fnc_register_manifest_entry"
      Dim strKey As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = (VBA.LenB(udtSpec.FullLOPath) > 0&)
@@ -17028,7 +16459,6 @@ Private Function tra_core__fnc_register_manifest_entry( _
           End If
      End If
 
-     ' 1. Transactions manifest
      If booPass Then
           Let strKey = VBA.LCase$(VBA.Trim$(udtSpec.FullLOPath))
           If Not res_util__fnc_native_dict_exists(m_dicTxIndex, strKey, StrError) Then
@@ -17058,7 +16488,7 @@ Private Function tra_core__fnc_register_manifest_entry( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -17069,11 +16499,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function tra_core__fnc_ensure_tx_snapshot( _
      ByRef udtSpec As TXsaTxTargetSpec, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_core__fnc_ensure_tx_snapshot"
      Dim lstTarget As Excel.ListObject
      Dim varHasFormula As Variant
@@ -17082,12 +16513,10 @@ Private Function tra_core__fnc_ensure_tx_snapshot( _
      Dim LngSlotIdx As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
 
-     ' 1. Zero-overhead fast exit when no transaction is active
      If m_booTxActive Then
           Let strKey = VBA.LCase$(VBA.Trim$(udtSpec.FullLOPath))
           If VBA.LenB(strKey) = 0& Then
@@ -17095,7 +16524,6 @@ Private Function tra_core__fnc_ensure_tx_snapshot( _
                Let StrError = sFn & ": Empty target path in transaction snapshot request."
           End If
 
-          ' 2. Resolve slot in m_dicTxIndex according to active Server mode
           If booPass Then
                If res_util__fnc_native_dict_exists(m_dicTxIndex, strKey, StrError) Then
                     Let LngSlotIdx = VBA.CLng(res_util__fnc_native_dict_get(m_dicTxIndex, strKey, StrError))
@@ -17108,7 +16536,6 @@ Private Function tra_core__fnc_ensure_tx_snapshot( _
                End If
           End If
 
-          ' 3. Perform Copy-on-Write physical capture only if EntryState = Pending
           If booPass And (LngSlotIdx >= 1&) Then
                If m_vecTxSnapshots(LngSlotIdx).EntryState = xsaTxStatePending Then
                     Set lstTarget = Excel.Application.Workbooks(udtSpec.WorkbookName).Worksheets(udtSpec.WorksheetName).ListObjects(udtSpec.PhysicalTableName)
@@ -17156,7 +16583,7 @@ Private Function tra_core__fnc_ensure_tx_snapshot( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -17164,7 +16591,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let tra_core__fnc_ensure_tx_snapshot = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lstTarget = Nothing
      Erase vecSingleFormula
      Let varHasFormula = Empty
@@ -17172,9 +16598,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function tra_mtd__begin_transaction(Optional ByVal TargetTables As Variant = Empty) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_mtd__begin_transaction"
      Dim colRawTables As VBA.Collection
      Dim udtSpec As TXsaTxTargetSpec
@@ -17183,7 +16609,6 @@ Private Function tra_mtd__begin_transaction(Optional ByVal TargetTables As Varia
      Dim booHasTablesArg As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -17191,13 +16616,11 @@ Private Function tra_mtd__begin_transaction(Optional ByVal TargetTables As Varia
      Let pStrMsgResponse = VBA.vbNullString
      Let booHasTablesArg = Not (VBA.IsMissing(TargetTables) Or VBA.IsEmpty(TargetTables))
 
-     ' 1. Guard against nested/duplicate active transaction
      If m_booTxActive Then
           Let booPass = False
           Let strErr = sFn & ": A transaction is already active."
      End If
 
-     ' 2. Reset Server buffers and initialize O(1) index dictionary
      If booPass Then
           Erase m_vecTxSnapshots
           Let m_lngTxSnapshotCount = 0&
@@ -17205,7 +16628,6 @@ Private Function tra_mtd__begin_transaction(Optional ByVal TargetTables As Varia
           Let booPass = (VBA.LenB(strErr) = 0&)
      End If
 
-     ' 3A. CLIENT 1: DBMS MODE (Strict isolation: TargetTables forbidden)
      If booPass And m_udtActiveDB.HasActiveDB Then
           If booHasTablesArg Then
                Let booPass = False
@@ -17216,7 +16638,6 @@ Private Function tra_mtd__begin_transaction(Optional ByVal TargetTables As Varia
                Let pStrMsgResponse = "OK (DBMS transaction started)"
           End If
 
-     ' 3B. CLIENT 2: FREE MODE (Requires TargetTables & Fail-Fast Manifest)
      ElseIf booPass Then
           If Not booHasTablesArg Then
                Let booPass = False
@@ -17251,7 +16672,7 @@ Private Function tra_mtd__begin_transaction(Optional ByVal TargetTables As Varia
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Erase m_vecTxSnapshots
           Let m_lngTxSnapshotCount = 0&
@@ -17267,14 +16688,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function tra_mtd__commit_transaction() As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_mtd__commit_transaction"
      Dim strModeLabel As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -17294,7 +16714,7 @@ Private Function tra_mtd__commit_transaction() As Boolean
           Let pStrMsgResponse = "OK (" & strModeLabel & " transaction committed)"
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -17306,9 +16726,10 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function tra_mtd__rollback_transaction() As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_mtd__rollback_transaction"
      Dim WbkTarget As Excel.Workbook
      Dim wsTarget As Excel.Worksheet
@@ -17321,7 +16742,6 @@ Private Function tra_mtd__rollback_transaction() As Boolean
      Dim c As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
@@ -17380,11 +16800,9 @@ Private Function tra_mtd__rollback_transaction() As Boolean
                End With
           Next lngSnapIdx
 
-          ' ** for recharge udt and work with transactions + alter table in free & dbms mode
           If booPass And m_udtActiveDB.HasActiveDB And (lngRestoredCount > 0&) Then
                Let booPass = dbms_core__fnc_hydrate_active_db(m_udtActiveDB.DbName, strErr)
           End If
-          ' **
 
           Erase m_vecTxSnapshots
           Let m_lngTxSnapshotCount = 0&
@@ -17399,7 +16817,7 @@ Private Function tra_mtd__rollback_transaction() As Boolean
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -17408,7 +16826,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let tra_mtd__rollback_transaction = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lstTarget = Nothing
      Set wsTarget = Nothing
      Set WbkTarget = Nothing
@@ -17416,9 +16833,10 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function tra_mtd__register_transaction_tables(ByVal TargetTables As Variant) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "tra_mtd__register_transaction_tables"
      Dim colRawTables As VBA.Collection
      Dim udtSpec As TXsaTxTargetSpec
@@ -17427,14 +16845,12 @@ Private Function tra_mtd__register_transaction_tables(ByVal TargetTables As Vari
      Dim lngIdx As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let booPass = True
      Let m_booHasError = False
      Let pStrMsgResponse = VBA.vbNullString
 
-     ' 1. Validate active Free Mode transaction state
      If Not m_booTxActive Then
           Let booPass = False
           Let strErr = sFn & ": No active transaction. Start a Free Mode transaction first."
@@ -17446,7 +16862,6 @@ Private Function tra_mtd__register_transaction_tables(ByVal TargetTables As Vari
           Let strErr = sFn & ": TargetTables argument cannot be empty for xsaTransRegister."
      End If
 
-     ' 2. Parse, Fail-Fast resolve, and register entries into manifest
      If booPass Then
           Let lngPrevCount = m_lngTxSnapshotCount
           Let booPass = tra_atom__fnc_parse_free_table_list(TargetTables, colRawTables, strErr)
@@ -17470,7 +16885,7 @@ Private Function tra_mtd__register_transaction_tables(ByVal TargetTables As Vari
           Let pStrMsgResponse = strErr
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -17482,31 +16897,32 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+'===============================================================================
+' SECTION 1. COMPONENTS - XSA CORE
+'===============================================================================
+
 Private Sub rst_atom__prc_reset_set()
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "rst_atom__prc_reset_set"
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
      Let m_lngAffectedRowsSet = 0&
      Erase m_vecTokensSet
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
+
 Private Sub rst_atom__prc_reset_get()
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "rst_atom__prc_reset_get"
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
      Set pColRecordsets = New VBA.Collection
      Erase pRecordsetsStructureArray
      Let pRecordsetsStructureCount = 0&
@@ -17514,58 +16930,50 @@ Private Sub rst_atom__prc_reset_get()
      Let m_lngAffectedRowsGet = 0&
      Erase m_vecTokensGet
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub rst_atom__prc_reset_upd()
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "rst_atom__prc_reset_upd"
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
      Let m_lngAffectedRowsUpd = 0&
      Erase m_vecTokensUpd
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub rst_atom__prc_reset_del()
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "rst_atom__prc_reset_del"
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
      Let m_lngAffectedRowsDel = 0&
      Erase m_vecTokensDel
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub rst_atom__prc_reset_telemetry(Optional ByVal BooIncludeBatchStats As Boolean = False)
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "rst_atom__prc_reset_telemetry"
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
-     ' 1. Reset status flags and active target metadata
      Let m_booHasError = False
      Let m_strResponseMsg = VBA.vbNullString
      Let pStrQueryLO = VBA.vbNullString
      Let pStrTableName = VBA.vbNullString
 
-     ' 2. Reset batch-level telemetry counters and tracking vectors when requested
      If BooIncludeBatchStats Then
           Let pBooSuccess = False
           Let pStrMsgResponse = VBA.vbNullString
@@ -17579,19 +16987,17 @@ Private Sub rst_atom__prc_reset_telemetry(Optional ByVal BooIncludeBatchStats As
           Let pVecQueriesV = Empty
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub rst_mtd__resetcrud_xsa(ByVal EnClean As En_XSA_RESETCRUD)
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "rst_mtd__resetcrud_xsa"
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
      Select Case EnClean
           Case xsaResetSET
                Call rst_atom__prc_reset_set
@@ -17623,24 +17029,27 @@ Private Sub rst_mtd__resetcrud_xsa(ByVal EnClean As En_XSA_RESETCRUD)
                Call rst_atom__prc_reset_telemetry(True)
      End Select
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
+' :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+'-------------------------------------------------------------------------------
+' SECTION 1. COMPONENT 1. INSERT
+'-------------------------------------------------------------------------------
+
 Private Function set_atom__fnc_validate_prefix( _
      ByVal strCleanSql As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "set_atom__fnc_validate_prefix"
      Dim lngInsPos As Long
      Dim lngIntoPos As Long
      Dim booValid As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booValid = False
      Let lngInsPos = res_util__fnc_find_keyword_top_level(strCleanSql, "INSERT", 1&, StrError)
      If lngInsPos = 1& Then
@@ -17656,33 +17065,28 @@ Private Function set_atom__fnc_validate_prefix( _
 
      Let set_atom__fnc_validate_prefix = booValid
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function set_atom__fnc_normalize_cell_value( _
-     ByVal varVal As Variant, _
-     ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function set_atom__fnc_normalize_cell_value(ByVal varVal As Variant, ByRef StrError As String) As Variant
+
      Const sFn As String = "set_atom__fnc_normalize_cell_value"
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If VBA.IsNull(varVal) Then
           Let set_atom__fnc_normalize_cell_value = Empty
      Else
           Let set_atom__fnc_normalize_cell_value = varVal
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function set_atom__fnc_parse_insert_header( _
      ByVal strCleanSql As String, _
      ByRef strOutTable As String, _
@@ -17691,7 +17095,6 @@ Private Function set_atom__fnc_parse_insert_header( _
      ByRef strOutPayload As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "set_atom__fnc_parse_insert_header"
      Dim strWork As String
      Dim strHeadSpec As String
@@ -17705,10 +17108,8 @@ Private Function set_atom__fnc_parse_insert_header( _
      Dim lngOpenP As Long
      Dim lngCloseP As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colOutCols = New VBA.Collection
      Let strWork = VBA.Trim$(strCleanSql)
      If VBA.Right$(strWork, 1) = ";" Then
@@ -17772,21 +17173,20 @@ Private Function set_atom__fnc_parse_insert_header( _
 
      Let set_atom__fnc_parse_insert_header = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strWork = VBA.vbNullString
      Let strHeadSpec = VBA.vbNullString
      Let strColListText = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function set_asset__fnc_build_values_rows( _
      ByVal strValuesPayload As String, _
      ByVal lngExpectedCols As Long, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "set_asset__fnc_build_values_rows"
      Dim colTuples As VBA.Collection
      Dim colRowExprs As VBA.Collection
@@ -17800,10 +17200,8 @@ Private Function set_asset__fnc_build_values_rows( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let vecDummyHdr(1) = "__DUAL__"
      Let vecDummyRow(1) = 1&
@@ -17856,7 +17254,7 @@ Private Function set_asset__fnc_build_values_rows( _
           Let set_asset__fnc_build_values_rows = vecOutRows
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colTuples = Nothing
      Set colRowExprs = Nothing
      Erase vecDummyHdr
@@ -17864,17 +17262,17 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Erase vecOutRows
      Let varEval = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function set_asset__fnc_build_select_rows( _
      ByVal strSelectSql As String, _
      ByVal lngExpectedCols As Long, _
      ByRef StrError As String, _
      Optional ByVal StrCteHeader As String = VBA.vbNullString) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "set_asset__fnc_build_select_rows"
      Dim lstDummyTarget As Excel.ListObject
      Dim vecPrevRstMat As Variant
@@ -17895,16 +17293,13 @@ Private Function set_asset__fnc_build_select_rows( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set lstDummyTarget = Nothing
      Let vecSrcMat = Empty
      Let booPass = True
      Let strCleanSub = VBA.Trim$(strSelectSql)
 
-     ' 1. Sync session cipher key & snapshot caller GET state buffers
      Call xsa_session__prc_set_cipherKey(m_strCipherKey)
      Let vecPrevRstMat = m_vecResultMatrix
      Let booPrevHasErr = m_booHasError
@@ -17927,10 +17322,8 @@ Private Function set_asset__fnc_build_select_rows( _
           Let strFullSql = strCleanSub
      End If
 
-     ' 3. Execute SELECT subquery cleanly without mutating pColRecordsets
      Let booPass = get_mtd__fnc_xsa_get_main_matrix(strFullSql, lstDummyTarget, vecSrcMat, StrError)
 
-     ' 4. Restore caller GET state buffers unconditionally
      Let m_vecResultMatrix = vecPrevRstMat
      Let m_booHasError = booPrevHasErr
      Let m_strResponseMsg = strPrevRespMsg
@@ -17942,7 +17335,6 @@ Private Function set_asset__fnc_build_select_rows( _
           Next i
      End If
 
-     ' 5. Validate matrix shape & normalize rows (excluding row 1 headers)
      If Not booPass Then
           If VBA.LenB(StrError) > 0& Then Let StrError = sFn & " -> " & StrError
      ElseIf VBA.IsEmpty(vecSrcMat) Or (Not VBA.IsArray(vecSrcMat)) Then
@@ -17969,7 +17361,7 @@ Private Function set_asset__fnc_build_select_rows( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set lstDummyTarget = Nothing
      Let vecPrevRstMat = Empty
      Erase vecPrevTokensGet
@@ -17979,16 +17371,16 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strFullSql = VBA.vbNullString
      Let strCleanSub = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+
 Private Function set_core__fnc_main( _
      ByVal StrQuery As String, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "set_core__fnc_main"
      Dim udtTxSpec As TXsaTxTargetSpec
      Dim udtTbl As TXsaActiveTable
@@ -18018,10 +17410,8 @@ Private Function set_core__fnc_main( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set LstTargetTable = Nothing
      Set rngSafeWrite = Nothing
      Let vecSourceRows = Empty
@@ -18032,7 +17422,6 @@ Private Function set_core__fnc_main( _
      Let lngAIIndex = 0&
      Let strCleanSql = VBA.Trim$(StrQuery)
 
-     ' 1. Reset statement state globals, check RBAC WRITE & validate non-empty query
      Let m_booHasError = False
      Let m_strResponseMsg = VBA.vbNullString
      Let m_lngAffectedRowsSet = 0&
@@ -18045,12 +17434,10 @@ Private Function set_core__fnc_main( _
           Let StrError = sFn & ": Empty SQL query string."
      End If
 
-     ' 2. Initialize session cipher key for table reference resolution
      If booPass Then
           Call xsa_session__prc_set_cipherKey(m_strCipherKey)
      End If
 
-     ' 3. Validate SQL syntax, normalize whitespace, check integrity & extract leading WITH CTE
      If booPass Then
           Let booPass = res_atom__fnc_validate_sql_syntax(strCleanSql, StrError, xsaSETQ)
      End If
@@ -18072,7 +17459,6 @@ Private Function set_core__fnc_main( _
           If Not res_asset__fnc_tokenize_sql(strCleanSql, m_vecTokensSet, StrError) Then Let booPass = False
      End If
 
-     ' 4. Parse INSERT header (clean table name, columns, mode & payload)
      If booPass Then
           Let booPass = set_atom__fnc_parse_insert_header(strCleanSql, strTableName, colTargetCols, strMode, strPayload, StrError)
           If booPass And booHasLeadingCte And (strMode <> "SELECT") Then
@@ -18081,7 +17467,6 @@ Private Function set_core__fnc_main( _
           End If
      End If
 
-     ' 5. Resolve TXsaActiveTable in RAM, target ListObject & map SQL columns
      If booPass Then
           Let booPass = dbms_core__fnc_resolve_table_in_ram(strTableName, udtTbl, StrError)
      End If
@@ -18091,7 +17476,6 @@ Private Function set_core__fnc_main( _
           Let booPass = res_atom__fnc_map_list_object_columns(LstTargetTable, colTargetCols, vecColMap, StrError)
      End If
 
-     ' 6. Build source rows matrix from VALUES tuples or SELECT subquery (with optional leading CTE)
      If booPass Then
           If strMode = "VALUES" Then
                Let vecSourceRows = set_asset__fnc_build_values_rows(strPayload, UBound(vecColMap), StrError)
@@ -18101,7 +17485,6 @@ Private Function set_core__fnc_main( _
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 7. Resolve AI_FIELD seed (from explicit directive or DBMS catalog schema)
      If booPass And (Not UdtDirectives.xsaHasAI) And udtTbl.HasAI And (udtTbl.AIFieldIndex > 0&) Then
           Let UdtDirectives.xsaHasAI = True
           Let UdtDirectives.xsaAIField = udtTbl.AIFieldIndex
@@ -18121,7 +17504,6 @@ Private Function set_core__fnc_main( _
           End If
      End If
 
-     ' 7.1 Pre-populate AI IDs & enforce DBMS schema (DEFAULT, NOT NULL, PK, FK)
      If booPass And udtTbl.IsRegistered Then
           Let lngRows = UBound(vecSourceRows, 1&)
           Let lngCols = LstTargetTable.ListColumns.Count
@@ -18155,7 +17537,6 @@ Private Function set_core__fnc_main( _
           End If
      End If
 
-     ' 8. Execute SkyGuard sheet and target range safety verification
      If booPass Then
           Let booPass = ResUtilFncValidateRangeSafety( _
                TargetRange:=LstTargetTable.HeaderRowRange.Cells(1&, 1&), _
@@ -18172,7 +17553,6 @@ Private Function set_core__fnc_main( _
           Let booPass = (Not rngSafeWrite Is Nothing)
      End If
 
-     ' 9.1 Request Agnostic TX snapshot & suspend AutoFilter/TotalsRow
      If booPass Then
           If udtTbl.IsRegistered Then
                Let udtTxSpec = tra_atom__fnc_tx_spec_from_dbms(udtTbl, StrError)
@@ -18184,7 +17564,6 @@ Private Function set_core__fnc_main( _
           If booPass And booTotals Then Let booPass = ResUtilFncSuspendTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
      End If
 
-     ' 9.2 Execute unified DML pipeline (xsaSETQ) with AI & Formula shields
      If booPass Then
           Let booPass = res_core__fnc_execute_dml_pipeline( _
                EnOperation:=xsaSETQ, _
@@ -18196,11 +17575,9 @@ Private Function set_core__fnc_main( _
                LngAIMaxVal:=lngAIIndex)
      End If
 
-     ' 9.3 Restore AutoFilter and TotalsRow after write operation
      If booAutoFilter Then Call ResUtilFncRestoreAutofilter(LstTargetTable.Range, colFilterState, StrError)
      If booTotals Then Call ResUtilFncRestoreTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
 
-     ' 10. Sync updated max AI value back to tbl_xsa_reg & refresh RAM cache
      If booPass And UdtDirectives.xsaHasAI And (m_lngAffectedRowsSet > 0&) Then
           If udtTbl.IsRegistered And m_udtActiveDB.HasActiveDB Then
                Let booPass = dbms_core__fnc_sync_reg_max_ai(udtTbl.LogicalName, lngAIIndex + m_lngAffectedRowsSet, StrError)
@@ -18209,7 +17586,6 @@ Private Function set_core__fnc_main( _
           End If
      End If
 
-     ' 11. Expose resolved ListObject metadata & sync symmetric status telemetry
      If booPass Then
           Let pStrQueryLO = res_atom__fnc_get_table_name_lo_by_lo(LstTargetTable)
           Let pStrTableName = udtTbl.LogicalName
@@ -18219,7 +17595,7 @@ Private Function set_core__fnc_main( _
           Let m_strResponseMsg = StrError
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           If booAutoFilter Then Call ResUtilFncRestoreAutofilter(LstTargetTable.Range, colFilterState, StrError)
           If booTotals Then Call ResUtilFncRestoreTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
@@ -18232,7 +17608,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let set_core__fnc_main = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set LstTargetTable = Nothing
      Set rngSafeWrite = Nothing
      Set colTargetCols = Nothing
@@ -18250,13 +17625,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function set_core__fnc_main_bulkwork( _
      ByVal StrQuery As String, _
      ByRef VecBulkDataMatrix As Variant, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "set_core__fnc_main_bulkwork"
      Dim udtTxSpec As TXsaTxTargetSpec
      Dim udtTbl As TXsaActiveTable
@@ -18284,10 +17659,8 @@ Private Function set_core__fnc_main_bulkwork( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set LstTargetTable = Nothing
      Set rngSafeWrite = Nothing
      Let vecSourceRows = Empty
@@ -18296,7 +17669,6 @@ Private Function set_core__fnc_main_bulkwork( _
      Let lngAIIndex = 0&
      Let strCleanSql = VBA.Trim$(StrQuery)
 
-     ' 1. Reset statement state globals, authorize WRITE & validate query + matrix payload
      Let m_booHasError = False
      Let m_strResponseMsg = VBA.vbNullString
      Let m_lngAffectedRowsSet = 0&
@@ -18312,12 +17684,10 @@ Private Function set_core__fnc_main_bulkwork( _
           Let StrError = sFn & ": Bulk data matrix slot is empty or not an array."
      End If
 
-     ' 2. Initialize session cipher key for table reference resolution
      If booPass Then
           Call xsa_session__prc_set_cipherKey(m_strCipherKey)
      End If
 
-     ' 3. Validate SQL syntax, normalize whitespace, check integrity & tokenize
      If booPass Then
           Let booPass = res_atom__fnc_validate_sql_syntax(strCleanSql, StrError, xsaSETQ)
      End If
@@ -18335,12 +17705,10 @@ Private Function set_core__fnc_main_bulkwork( _
           If Not res_asset__fnc_tokenize_sql(strCleanSql, m_vecTokensSet, StrError) Then Let booPass = False
      End If
 
-     ' 4. Parse INSERT header (clean table name from A5 & column list)
      If booPass Then
           Let booPass = set_atom__fnc_parse_insert_header(strCleanSql, strTableName, colTargetCols, strMode, strPayload, StrError)
      End If
 
-     ' 5. Resolve TXsaActiveTable in RAM, target ListObject & map target columns
      If booPass Then
           Let booPass = dbms_core__fnc_resolve_table_in_ram(strTableName, udtTbl, StrError)
      End If
@@ -18350,12 +17718,10 @@ Private Function set_core__fnc_main_bulkwork( _
           Let booPass = res_atom__fnc_map_list_object_columns(LstTargetTable, colTargetCols, vecColMap, StrError)
      End If
 
-     ' 6. Normalize input VecBulkDataMatrix into 1-based 2D matrix
      If booPass Then
           Let booPass = res_util__fnc_matrix_2d_normalize(VecBulkDataMatrix, vecSourceRows, StrError)
      End If
 
-     ' 7. Resolve AI_FIELD max seed (catalog or physical table) and align AI column in matrix/map
      If booPass And (Not UdtDirectives.xsaHasAI) And udtTbl.HasAI And (udtTbl.AIFieldIndex > 0&) Then
           Let UdtDirectives.xsaHasAI = True
           Let UdtDirectives.xsaAIField = udtTbl.AIFieldIndex
@@ -18375,7 +17741,6 @@ Private Function set_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 7.1 Pre-populate AI IDs & enforce DBMS schema (DEFAULT, NOT NULL, PK, FK) when managed
      If booPass And udtTbl.IsRegistered Then
           Let lngRows = UBound(vecSourceRows, 1&)
           Let lngCols = LstTargetTable.ListColumns.Count
@@ -18409,7 +17774,6 @@ Private Function set_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 8. Execute SkyGuard sheet and target range safety verification (HeaderRowRange safe on empty tables)
      If booPass Then
           Let booPass = ResUtilFncValidateRangeSafety( _
                TargetRange:=LstTargetTable.HeaderRowRange.Cells(1&, 1&), _
@@ -18426,7 +17790,6 @@ Private Function set_core__fnc_main_bulkwork( _
           Let booPass = (Not rngSafeWrite Is Nothing)
      End If
 
-     ' 9.1 Request Agnostic TX snapshot & temporarily suspend AutoFilter and TotalsRow
      If booPass Then
           If udtTbl.IsRegistered Then
                Let udtTxSpec = tra_atom__fnc_tx_spec_from_dbms(udtTbl, StrError)
@@ -18438,7 +17801,6 @@ Private Function set_core__fnc_main_bulkwork( _
           If booPass And booTotals Then Let booPass = ResUtilFncSuspendTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
      End If
 
-     ' 9.2 Execute unified DML pipeline (xsaSETQ) with AI & Formula shields
      If booPass Then
           Let booPass = res_core__fnc_execute_dml_pipeline( _
                EnOperation:=xsaSETQ, _
@@ -18450,11 +17812,9 @@ Private Function set_core__fnc_main_bulkwork( _
                LngAIMaxVal:=lngAIIndex)
      End If
 
-     ' 9.3 Restore AutoFilter and TotalsRow after write operation
      If booAutoFilter Then Call ResUtilFncRestoreAutofilter(LstTargetTable.Range, colFilterState, StrError)
      If booTotals Then Call ResUtilFncRestoreTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
 
-     ' 10. Sync updated max AI value back to tbl_xsa_reg & refresh RAM cache
      If booPass And UdtDirectives.xsaHasAI And (m_lngAffectedRowsSet > 0&) Then
           If udtTbl.IsRegistered And m_udtActiveDB.HasActiveDB Then
                Let booPass = dbms_core__fnc_sync_reg_max_ai(udtTbl.LogicalName, lngAIIndex + m_lngAffectedRowsSet, StrError)
@@ -18463,7 +17823,6 @@ Private Function set_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 11. Expose resolved ListObject metadata & sync symmetric status telemetry
      If booPass Then
           Let pStrQueryLO = res_atom__fnc_get_table_name_lo_by_lo(LstTargetTable)
           Let pStrTableName = udtTbl.LogicalName
@@ -18473,7 +17832,7 @@ Private Function set_core__fnc_main_bulkwork( _
           Let m_strResponseMsg = StrError
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           If booAutoFilter Then Call ResUtilFncRestoreAutofilter(LstTargetTable.Range, colFilterState, StrError)
           If booTotals Then Call ResUtilFncRestoreTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
@@ -18486,7 +17845,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let set_core__fnc_main_bulkwork = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set LstTargetTable = Nothing
      Set rngSafeWrite = Nothing
      Set colTargetCols = Nothing
@@ -18503,33 +17861,29 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function set_mtd__fnc_xsa( _
      ByVal StrQuery As String, _
      ByRef VecBulkDataMatrix As Variant, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "set_mtd__fnc_xsa"
      Dim strSingleQuery As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let m_EnTypeCrud = xsaSETQ
      Let booPass = True
      Let StrErrorMsg = VBA.vbNullString
      Let strSingleQuery = VBA.Trim$(StrQuery)
 
-     ' 1. Validate non-empty single statement
      If VBA.LenB(strSingleQuery) = 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ": Empty SQL INSERT statement."
      End If
 
-     ' 2. Route to bulk or standard INSERT core worker using centralized UdtDirectives
      If booPass Then
           If UdtDirectives.xsaIsBulk And (Not UdtDirectives.xsaNoMatrix) Then
                Let booPass = set_core__fnc_main_bulkwork(strSingleQuery, VecBulkDataMatrix, UdtDirectives, StrErrorMsg)
@@ -18542,7 +17896,7 @@ Private Function set_mtd__fnc_xsa( _
           Let StrErrorMsg = sFn & ": " & VBA.vbNewLine & StrErrorMsg
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ", Critical Error: " & VBA.Err.Description
@@ -18550,27 +17904,28 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let set_mtd__fnc_xsa = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strSingleQuery = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+' -------------------------------------------------------------------------------
+' SECTION 1. COMPONENT 2. SELECT
+' -------------------------------------------------------------------------------
 Private Function get_atom__fnc_extract_join_type( _
      ByVal strSeg As String, _
      ByRef strRemaining As String, _
      ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_atom__fnc_extract_join_type"
      Dim vecPrefixes As Variant
      Dim vecTypes As Variant
      Dim booFound As Boolean
      Dim lngIdx As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecPrefixes = VBA.Array("INNER JOIN ", "LEFT OUTER JOIN ", "LEFT JOIN ", "RIGHT OUTER JOIN ", _
                                  "RIGHT JOIN ", "FULL OUTER JOIN ", "FULL JOIN ", "CROSS JOIN ", "JOIN ")
      Let vecTypes = VBA.Array("INNER", "LEFT", "LEFT", "RIGHT", "RIGHT", "FULL", "FULL", "CROSS", "INNER")
@@ -18591,27 +17946,24 @@ Private Function get_atom__fnc_extract_join_type( _
           Let StrError = sFn & ": Unrecognized JOIN syntax -> " & strSeg
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecPrefixes = Empty
      Let vecTypes = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_atom__fnc_normalize_agg_key( _
      ByVal strRawAggCall As String, _
      ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_atom__fnc_normalize_agg_key"
      Dim booPass As Boolean
      Dim strClean As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let strClean = VBA.vbNullString
      Let get_atom__fnc_normalize_agg_key = VBA.vbNullString
@@ -18626,27 +17978,22 @@ Private Function get_atom__fnc_normalize_agg_key( _
           Let get_atom__fnc_normalize_agg_key = strClean
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strClean = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function get_atom__fnc_strip_table_qualifier( _
-     ByVal strColName As String, _
-     ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function get_atom__fnc_strip_table_qualifier(ByVal strColName As String, ByRef StrError As String) As String
+
      Const sFn As String = "get_atom__fnc_strip_table_qualifier"
      Dim booPass As Boolean
      Dim lngDotPos As Long
      Dim strCleanName As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let lngDotPos = 0&
      Let strCleanName = VBA.vbNullString
@@ -18664,19 +18011,18 @@ Private Function get_atom__fnc_strip_table_qualifier( _
           End If
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanName = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_atom__fnc_find_header_col_index( _
      ByRef vecMat As Variant, _
      ByVal strColRef As String, _
      ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_atom__fnc_find_header_col_index"
      Dim booFound As Boolean
      Dim lngDotPos As Long
@@ -18687,10 +18033,8 @@ Private Function get_atom__fnc_find_header_col_index( _
      Dim strHName As String
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booFound = False
      Let lngDotPos = 0&
      Let lngHDot = 0&
@@ -18727,20 +18071,17 @@ Private Function get_atom__fnc_find_header_col_index( _
           End If
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanRef = VBA.vbNullString
      Let strShortRef = VBA.vbNullString
      Let strHName = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function get_atom__fnc_contains_aggregate( _
-     ByVal strExprText As String, _
-     ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function get_atom__fnc_contains_aggregate(ByVal strExprText As String, ByRef StrError As String) As Boolean
+
      Const sFn As String = "get_atom__fnc_contains_aggregate"
      Dim vecFuncs As Variant
      Dim booDetected As Boolean
@@ -18750,10 +18091,8 @@ Private Function get_atom__fnc_contains_aggregate( _
      Dim StrFnName As String
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecFuncs = VBA.Array("SUM", "COUNT", "AVG", "MIN", "MAX")
      Let booDetected = False
      Let lngPos = 0&
@@ -18784,14 +18123,14 @@ Private Function get_atom__fnc_contains_aggregate( _
 
      Let get_atom__fnc_contains_aggregate = booDetected
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecFuncs = Empty
      Let StrFnName = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_atom__fnc_is_equi_join( _
      ByVal strOnCond As String, _
      ByRef vecLeftMat As Variant, _
@@ -18800,7 +18139,6 @@ Private Function get_atom__fnc_is_equi_join( _
      ByRef lngOutRightIdx As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_atom__fnc_is_equi_join"
      Dim booValid As Boolean
      Dim lngEqPos As Long
@@ -18814,10 +18152,8 @@ Private Function get_atom__fnc_is_equi_join( _
      Dim strPrevCh As String
      Dim strNextCh As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booValid = True
      Let lngOutLeftIdx = 0&
      Let lngOutRightIdx = 0&
@@ -18871,37 +18207,33 @@ Private Function get_atom__fnc_is_equi_join( _
           End If
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanCond = VBA.vbNullString
      Let strLhs = VBA.vbNullString
      Let strRhs = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_atom__fnc_eval_version(ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_atom__fnc_eval_version"
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let get_atom__fnc_eval_version = res_util__fnc_get_engine_version(StrError)
 
-EH: ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_util__fnc_parse_select_clauses( _
      ByVal StrRawSql As String, _
      ByRef udtOutClauses As TSqlClauses, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_util__fnc_parse_select_clauses"
      Dim strSql As String
      Dim strSelPart As String
@@ -18924,10 +18256,8 @@ Private Function get_util__fnc_parse_select_clauses( _
      Dim lngEndOrder As Long
      Dim lngSpPos As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = res_util__fnc_validate_lexical_integrity(StrRawSql, StrError)
      If booPass Then
           Let strSql = res_util__fnc_normalize_whitespace(StrRawSql, StrError)
@@ -19028,22 +18358,21 @@ Private Function get_util__fnc_parse_select_clauses( _
 
      Let get_util__fnc_parse_select_clauses = booPass
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strSql = VBA.vbNullString
      Let strSelPart = VBA.vbNullString
      Let strFromPart = VBA.vbNullString
      Let strLimStr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_util__fnc_qualify_headers( _
      ByVal vecMat As Variant, _
      ByVal strTblAlias As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_util__fnc_qualify_headers"
      Dim vecOutMat As Variant
      Dim strRawHdr As String
@@ -19051,10 +18380,8 @@ Private Function get_util__fnc_qualify_headers( _
      Dim lngCols As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecOutMat = vecMat
      Let strCleanAlias = VBA.Trim$(strTblAlias)
 
@@ -19070,20 +18397,19 @@ Private Function get_util__fnc_qualify_headers( _
 
      Let get_util__fnc_qualify_headers = vecOutMat
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strRawHdr = VBA.vbNullString
      Let strCleanAlias = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_util__fnc_extract_agg_specs( _
      ByVal strCombinedExprList As String, _
      ByRef colOutSpecs As VBA.Collection, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_util__fnc_extract_agg_specs"
      Dim vecSeenKeys As Variant
      Dim vecSpecDict As Variant
@@ -19098,10 +18424,8 @@ Private Function get_util__fnc_extract_agg_specs( _
      Dim lngOpenP As Long
      Dim lngCloseP As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colOutSpecs = New VBA.Collection
      Let vecSeenKeys = res_util__fnc_create_native_dict(StrError)
      Let vecFuncs = VBA.Array("SUM", "COUNT", "AVG", "MIN", "MAX")
@@ -19142,22 +18466,21 @@ Private Function get_util__fnc_extract_agg_specs( _
 
      Let get_util__fnc_extract_agg_specs = booPass
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecSeenKeys = Empty
      Let vecSpecDict = Empty
      Let vecFuncs = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub get_util__prc_parse_table_and_alias( _
      ByVal strSpec As String, _
      ByRef strOutTblName As String, _
      ByRef strOutTblAlias As String, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_util__prc_parse_table_and_alias"
      Dim colParts As VBA.Collection
      Dim strCleanSpec As String
@@ -19169,10 +18492,8 @@ Private Sub get_util__prc_parse_table_and_alias( _
      Dim lngAsPos As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strCleanSpec = VBA.Trim$(strSpec)
 
      If VBA.Left$(strCleanSpec, 1) = "(" Then
@@ -19218,22 +18539,21 @@ Private Sub get_util__prc_parse_table_and_alias( _
           End If
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colParts = Nothing
      Let strCleanSpec = VBA.vbNullString
      Let strTail = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub get_util__prc_update_group_acc( _
      ByRef vecGrpState As Variant, _
      ByVal strAggKey As String, _
      ByVal varVal As Variant, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_util__prc_update_group_acc"
      Const MAX_DBL As Double = 1.79769313486231E+308
      Dim varCurMin As Variant
@@ -19242,10 +18562,8 @@ Private Sub get_util__prc_update_group_acc( _
      Dim lngCurCnt As Long
      Dim strAggPrefix As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strAggPrefix = VBA.UCase$(VBA.Trim$(VBA.Left$(strAggKey, VBA.InStr(1&, strAggKey, "(") - 1&)))
 
      If VBA.StrComp(strAggPrefix, "COUNT", VBA.vbBinaryCompare) = 0& Or res_util__fnc_nums_is_strict_numeric(varVal) Then
@@ -19277,41 +18595,19 @@ Private Sub get_util__prc_update_group_acc( _
           End If
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let varCurMin = Null
      Let varCurMax = Null
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
 
-Private Sub get_util__prc_update_group_acc_xxx( _
-     ByRef vecGrpState As Variant, _
-     ByVal strAggKey As String, _
-     ByVal varVal As Variant, _
-     ByRef StrError As String)
-
-'     ' VARIABLES DECLARATION ZONE -------------------------------
-'     Const sFn As String = "get_util__prc_update_group_acc"
-'
-'     ' PROGRAM BODY ZONE ----------------------------------------
-'
-'     ' VARIABLES ASIGNATION ZONE --------------------------------
-'
-'
-'
-'EH: ' CLEANUP ZONE ---------------------------------------------
-'
-'     ' PROGRAM FOOTER ZONE --------------------------------------
-
-End Sub
 Private Function get_asset__fnc_parse_join_chain( _
      ByVal strJoinChain As String, _
      ByRef udtOutSpecs() As TJoinSpec, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_parse_join_chain"
      Dim strSeg As String
      Dim strJType As String
@@ -19324,10 +18620,8 @@ Private Function get_asset__fnc_parse_join_chain( _
      Dim lngOnPos As Long
      Dim lngCount As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngCurPos = 1&
      Let lngCount = 0&
      Let booPass = True
@@ -19373,15 +18667,15 @@ Private Function get_asset__fnc_parse_join_chain( _
 
      Let get_asset__fnc_parse_join_chain = booPass
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strSeg = VBA.vbNullString
      Let strRest = VBA.vbNullString
      Let strCurrentJoinText = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_execute_join_matrices( _
      ByVal vecLeftMat As Variant, _
      ByVal vecRightMat As Variant, _
@@ -19389,7 +18683,6 @@ Private Function get_asset__fnc_execute_join_matrices( _
      ByVal strOnCond As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_execute_join_matrices"
      Dim ColRowsBuffer As VBA.Collection
      Dim colBucket As VBA.Collection
@@ -19412,10 +18705,8 @@ Private Function get_asset__fnc_execute_join_matrices( _
      Dim rr As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set ColRowsBuffer = New VBA.Collection
      Let lngLRows = UBound(vecLeftMat, 1)
      Let lngLCols = UBound(vecLeftMat, 2)
@@ -19522,17 +18813,17 @@ Private Function get_asset__fnc_execute_join_matrices( _
           Let get_asset__fnc_execute_join_matrices = res_util__fnc_buffer_to_matrix(ColRowsBuffer, vecMergedHeaders, lngLCols + lngRCols, StrError)
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set ColRowsBuffer = Nothing
      Set colBucket = Nothing
      Let vecHashDict = Empty
      Erase vecCombinedRow
      Erase vecMergedHeaders
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_execute_group_by( _
      ByVal vecMat As Variant, _
      ByVal strSelectClause As String, _
@@ -19540,7 +18831,6 @@ Private Function get_asset__fnc_execute_group_by( _
      ByVal strHavingClause As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_execute_group_by"
      Dim colGrpExprs As VBA.Collection
      Dim colAggSpecs As VBA.Collection
@@ -19572,10 +18862,8 @@ Private Function get_asset__fnc_execute_group_by( _
      Dim gIdx As Long
      Dim aIdx As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colGrpExprs = New VBA.Collection
      Set colGroupOrder = New VBA.Collection
      Let vecGroupsDict = res_util__fnc_create_native_dict(StrError)
@@ -19705,6 +18993,7 @@ Private Function get_asset__fnc_execute_group_by( _
                     Select Case VBA.CStr(res_util__fnc_native_dict_get(vecSpec, "FUNC", StrError))
                          Case "COUNT": Let vecOutMat(r + 1&, colGrpExprs.Count + aIdx) = lngCntVal
                          
+                         'Case "SUM":   Let vecOutMat(r + 1&, colGrpExprs.Count + aIdx) = VBA.IIf(lngCntVal = 0&, Null, VBA.CDbl(res_util__fnc_native_dict_get(vecGrpState, strAggKey & "_SUM", StrError)))
                          Case "SUM"
                               If lngCntVal > 0& Then
                                    Let varAddVal = res_util__fnc_native_dict_get(vecGrpState, strAggKey & "_SUM", StrError)
@@ -19717,6 +19006,7 @@ Private Function get_asset__fnc_execute_group_by( _
                                    Let vecOutMat(r + 1&, colGrpExprs.Count + aIdx) = Null
                               End If
                          
+                         'Case "AVG":   Let vecOutMat(r + 1&, colGrpExprs.Count + aIdx) = VBA.IIf(lngCntVal = 0&, Null, VBA.CDbl(res_util__fnc_native_dict_get(vecGrpState, strAggKey & "_SUM", StrError)) / lngCntVal)
                          Case "AVG"
                               If lngCntVal > 0& Then
                                    Let varAddVal = res_util__fnc_native_dict_get(vecGrpState, strAggKey & "_SUM", StrError)
@@ -19737,7 +19027,7 @@ Private Function get_asset__fnc_execute_group_by( _
           Let get_asset__fnc_execute_group_by = vecOutMat
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colGrpExprs = Nothing
      Set colAggSpecs = Nothing
      Set colGroupOrder = Nothing
@@ -19746,16 +19036,15 @@ EH: ' CLEANUP ZONE ---------------------------------------------
      Let vecSpec = Empty
      Let vecDistDict = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_eval_window_funcs( _
      ByVal vecMat As Variant, _
      ByRef strSelectClause As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_eval_window_funcs"
      Dim colItems As VBA.Collection
      Dim colNewSelect As VBA.Collection
@@ -19780,10 +19069,8 @@ Private Function get_asset__fnc_eval_window_funcs( _
      Dim lngWinIdx As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecWorkMat = vecMat
      Set colItems = res_util__fnc_split_top_level_by_delimiter(strSelectClause, ",", StrError)
      Set colNewSelect = New VBA.Collection
@@ -19902,7 +19189,7 @@ Private Function get_asset__fnc_eval_window_funcs( _
 
      Let get_asset__fnc_eval_window_funcs = vecWorkMat
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colItems = Nothing
      Set colNewSelect = Nothing
      Let varItem = Empty
@@ -19915,10 +19202,10 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strWinColName = VBA.vbNullString
      Let strRebuilt = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_compute_row_number( _
      ByVal vecMat As Variant, _
      ByVal strPartClause As String, _
@@ -19926,7 +19213,6 @@ Private Function get_asset__fnc_compute_row_number( _
      ByVal strOutColName As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_compute_row_number"
      Dim colPartExprs As VBA.Collection
      Dim vecWorkMat As Variant
@@ -19945,10 +19231,8 @@ Private Function get_asset__fnc_compute_row_number( _
      Dim c As Long
      Dim p As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngRows = UBound(vecMat, 1)
      Let lngCols = UBound(vecMat, 2)
 
@@ -20038,7 +19322,7 @@ Private Function get_asset__fnc_compute_row_number( _
           Let get_asset__fnc_compute_row_number = vecOutMat
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colPartExprs = Nothing
      Let vecWorkMat = Empty
      Let vecHeaders = Empty
@@ -20048,16 +19332,15 @@ EH: ' CLEANUP ZONE ---------------------------------------------
      Erase vecOutEmpty
      Erase vecOutMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_project_select( _
      ByVal vecMat As Variant, _
      ByVal strSelectClause As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_project_select"
      Dim colRawItems As VBA.Collection
      Dim colProjExprs As VBA.Collection
@@ -20077,10 +19360,8 @@ Private Function get_asset__fnc_project_select( _
      Dim c As Long
      Dim p As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colRawItems = res_util__fnc_split_top_level_by_delimiter(strSelectClause, ",", StrError)
      Set colProjExprs = New VBA.Collection
      Set colProjHeaders = New VBA.Collection
@@ -20163,7 +19444,7 @@ Private Function get_asset__fnc_project_select( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colRawItems = Nothing
      Set colProjExprs = Nothing
      Set colProjHeaders = Nothing
@@ -20172,15 +19453,12 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Erase vecRowSlice
      Erase vecOutMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
-Private Function get_asset__fnc_deduplicate_rows( _
-     ByVal vecMat As Variant, _
-     ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
+Private Function get_asset__fnc_deduplicate_rows(ByVal vecMat As Variant, ByRef StrError As String) As Variant
+
      Const sFn As String = "get_asset__fnc_deduplicate_rows"
      Dim colValidRows As VBA.Collection
      Dim vecSeen As Variant
@@ -20194,10 +19472,8 @@ Private Function get_asset__fnc_deduplicate_rows( _
      Dim c As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngRows = UBound(vecMat, 1)
      Let lngCols = UBound(vecMat, 2)
      Let strSep = VBA.Chr$(31)
@@ -20242,21 +19518,20 @@ Private Function get_asset__fnc_deduplicate_rows( _
           Let get_asset__fnc_deduplicate_rows = vecOutMat
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colValidRows = Nothing
      Let vecSeen = Empty
      Erase vecOutMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_sort_by_order_clause( _
      ByVal vecMat As Variant, _
      ByVal strOrderByClause As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_sort_by_order_clause"
      Dim colItems As VBA.Collection
      Dim vecSpecs() As TOrderSpec
@@ -20274,10 +19549,8 @@ Private Function get_asset__fnc_sort_by_order_clause( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecWorkMat = vecMat
      Let lngRows = UBound(vecWorkMat, 1)
      Let lngCols = UBound(vecWorkMat, 2)
@@ -20355,23 +19628,22 @@ Private Function get_asset__fnc_sort_by_order_clause( _
           End If
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colItems = Nothing
      Erase vecSpecs
      Let vecWorkMat = Empty
      Let vecHeaders = Empty
      Erase vecTrimmedMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_append_order_col( _
      ByVal vecMat As Variant, _
      ByVal strExpr As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_append_order_col"
      Dim vecOutMat() As Variant
      Dim vecHeaders As Variant
@@ -20381,10 +19653,8 @@ Private Function get_asset__fnc_append_order_col( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngRows = UBound(vecMat, 1)
      Let lngCols = UBound(vecMat, 2)
      ReDim vecOutMat(1 To lngRows, 1 To lngCols + 1&)
@@ -20410,15 +19680,15 @@ Private Function get_asset__fnc_append_order_col( _
           Let get_asset__fnc_append_order_col = vecOutMat
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecOutMat
      Let vecHeaders = Empty
      Erase vecRowSlice
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_partition_rows( _
      ByRef vecMat As Variant, _
      ByVal lngLo As Long, _
@@ -20426,7 +19696,6 @@ Private Function get_asset__fnc_partition_rows( _
      ByRef vecSpecs() As TOrderSpec, _
      ByRef StrError As String) As Long
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_partition_rows"
      Dim vecPivotRow() As Variant
      Dim lngCols As Long
@@ -20435,10 +19704,8 @@ Private Function get_asset__fnc_partition_rows( _
      Dim i As Long
      Dim j As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngCols = UBound(vecMat, 2)
      ReDim vecPivotRow(1 To lngCols)
      For c = 1 To lngCols
@@ -20461,13 +19728,13 @@ Private Function get_asset__fnc_partition_rows( _
           Let get_asset__fnc_partition_rows = i + 1&
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecPivotRow
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_compare_row_to_pivot( _
      ByRef vecMat As Variant, _
      ByVal lngRowIdx As Long, _
@@ -20475,16 +19742,13 @@ Private Function get_asset__fnc_compare_row_to_pivot( _
      ByRef vecSpecs() As TOrderSpec, _
      ByRef StrError As String) As Integer
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_compare_row_to_pivot"
      Dim intCmp As Integer
      Dim lngColIdx As Long
      Dim k As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let get_asset__fnc_compare_row_to_pivot = 0
 
      For k = LBound(vecSpecs) To UBound(vecSpecs)
@@ -20499,18 +19763,16 @@ Private Function get_asset__fnc_compare_row_to_pivot( _
           End If
      Next k
 
-EH: ' CLEANUP ZONE ---------------------------------------------
-
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_asset__fnc_slice_top_rows( _
      ByVal vecMat As Variant, _
      ByVal lngTopN As Long, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__fnc_slice_top_rows"
      Dim vecOutMat() As Variant
      Dim lngRows As Long
@@ -20519,10 +19781,8 @@ Private Function get_asset__fnc_slice_top_rows( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If lngTopN < 0& Then
           Let get_asset__fnc_slice_top_rows = vecMat
           GoTo EH
@@ -20546,27 +19806,24 @@ Private Function get_asset__fnc_slice_top_rows( _
 
      Let get_asset__fnc_slice_top_rows = vecOutMat
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecOutMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub get_asset__prc_split_alias_clause( _
      ByVal strItem As String, _
      ByRef strOutExpr As String, _
      ByRef strOutAlias As String, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__prc_split_alias_clause"
      Dim lngAsPos As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngAsPos = res_util__fnc_find_keyword_top_level(strItem, "AS", 1&, StrError)
      If VBA.Len(StrError) > 0 Then GoTo EH
 
@@ -20581,18 +19838,16 @@ Private Sub get_asset__prc_split_alias_clause( _
           Let strOutAlias = VBA.vbNullString
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
-
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub get_asset__prc_quicksort_specs( _
      ByRef vecMat As Variant, _
      ByRef vecSpecs() As TOrderSpec, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__prc_quicksort_specs"
      Dim vecStackLow() As Long
      Dim vecStackHigh() As Long
@@ -20602,10 +19857,8 @@ Private Sub get_asset__prc_quicksort_specs( _
      Dim lngHi As Long
      Dim lngPivot As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngRowCount = UBound(vecMat, 1)
      If lngRowCount <= 2& Then GoTo EH
 
@@ -20636,29 +19889,26 @@ Private Sub get_asset__prc_quicksort_specs( _
           End If
      Loop
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecStackLow
      Erase vecStackHigh
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub get_asset__prc_swap_matrix_rows( _
      ByRef vecMat As Variant, _
      ByVal lngR1 As Long, _
      ByVal lngR2 As Long, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_asset__prc_swap_matrix_rows"
      Dim varTmp As Variant
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      If lngR1 = lngR2 Then GoTo EH
 
      For c = 1 To UBound(vecMat, 2)
@@ -20667,20 +19917,19 @@ Private Sub get_asset__prc_swap_matrix_rows( _
           Let vecMat(lngR2, c) = varTmp
      Next c
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let varTmp = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function get_mtd__fnc_extract_ctes( _
      ByVal StrSqlText As String, _
      ByRef LstTargetTable As Excel.ListObject, _
      ByRef vecCteDict As Variant, _
      ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_extract_ctes"
      Dim colParts As VBA.Collection
      Dim vecCteMat As Variant
@@ -20701,10 +19950,8 @@ Private Function get_mtd__fnc_extract_ctes( _
      Dim strCteSubSql As String
      Dim lngCursor As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let lngPosSelect = 0&
      Let lngDepth = 0&
@@ -20801,22 +20048,21 @@ Private Function get_mtd__fnc_extract_ctes( _
           Let get_mtd__fnc_extract_ctes = VBA.vbNullString
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colParts = Nothing
      Let vecCteMat = Empty
      Let varItem = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__fnc_execute_set_pipeline( _
      ByVal StrSqlText As String, _
      ByRef LstTargetTable As Excel.ListObject, _
      ByRef vecCteDict As Variant, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_execute_set_pipeline"
      Dim colUnionParts As VBA.Collection
      Dim colUnionModes As VBA.Collection
@@ -20831,10 +20077,8 @@ Private Function get_mtd__fnc_execute_set_pipeline( _
      Dim strLastPart As String
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let lngGlobalLimit = 0&
      Let strGlobalOrderBy = VBA.vbNullString
@@ -20842,14 +20086,12 @@ Private Function get_mtd__fnc_execute_set_pipeline( _
      Call get_mtd__prc_split_union_branches(StrSqlText, colUnionParts, colUnionModes, StrError)
      If VBA.Len(StrError) > 0 Then Let booPass = False
 
-     ' 1. Analyze single select operation
      If booPass Then
           If colUnionParts.Count = 1 Then
                Let get_mtd__fnc_execute_set_pipeline = get_mtd__fnc_execute_single_select(VBA.CStr(colUnionParts(1)), LstTargetTable, vecCteDict, StrError)
                GoTo EH
           End If
           
-          ' UNION tasks if not arrived a single petition
           Let strLastPart = VBA.CStr(colUnionParts(colUnionParts.Count))
           Let lngPosOrder = res_util__fnc_find_keyword_top_level(strLastPart, "ORDER BY", 1&, StrError)
 
@@ -20876,7 +20118,6 @@ Private Function get_mtd__fnc_execute_set_pipeline( _
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
      
-     ' 2. Execute UNION tasks
      If booPass Then
           For i = 2 To colUnionParts.Count
                Let vecNextMat = get_mtd__fnc_execute_single_select(VBA.CStr(colUnionParts(i)), LstTargetTable, vecCteDict, StrError)
@@ -20894,7 +20135,6 @@ Private Function get_mtd__fnc_execute_set_pipeline( _
           Next i
      End If
      
-     ' 3. Execute ORDER BY and LIMITs clauses
      If booPass And VBA.Len(strGlobalOrderBy) > 0 Then
           Let vecCombinedMat = get_asset__fnc_sort_by_order_clause(vecCombinedMat, strGlobalOrderBy, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
@@ -20911,23 +20151,22 @@ Private Function get_mtd__fnc_execute_set_pipeline( _
           Let get_mtd__fnc_execute_set_pipeline = Empty
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colUnionParts = Nothing
      Set colUnionModes = Nothing
      Let vecCombinedMat = Empty
      Let vecNextMat = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__fnc_combine_union( _
      ByVal vecMatA As Variant, _
      ByVal vecMatB As Variant, _
      ByVal booIsDistinct As Boolean, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_combine_union"
      Dim vecOutMat() As Variant
      Dim booPass As Boolean
@@ -20938,10 +20177,8 @@ Private Function get_mtd__fnc_combine_union( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let lngRowsA = UBound(vecMatA, 1)
      Let lngColsA = UBound(vecMatA, 2)
@@ -20976,20 +20213,19 @@ Private Function get_mtd__fnc_combine_union( _
           Let get_mtd__fnc_combine_union = Empty
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecOutMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__fnc_execute_single_select( _
      ByVal StrSqlText As String, _
      ByRef LstTargetTable As Excel.ListObject, _
      ByRef vecCteDict As Variant, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_execute_single_select"
      Dim LstTargetTableDummie As Excel.ListObject
      Dim udtClauses As TSqlClauses
@@ -21004,10 +20240,8 @@ Private Function get_mtd__fnc_execute_single_select( _
      Dim strCleanedSelect As String
      Dim j As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = get_util__fnc_parse_select_clauses(StrSqlText, udtClauses, StrError)
      If VBA.Len(StrError) > 0 Then Let booPass = False
 
@@ -21018,7 +20252,6 @@ Private Function get_mtd__fnc_execute_single_select( _
           End If
      End If
 
-     ' 1. FROM (Base Source + Alias Qualification, or 1-row scalar matrix when FROM is omitted)
      If booPass Then
           If VBA.Len(udtClauses.FromClause) = 0 Then
                Let vecDualMat(1, 1) = "__DUAL__"
@@ -21040,7 +20273,6 @@ Private Function get_mtd__fnc_execute_single_select( _
           End If
      End If
 
-     ' 2. MULTI-JOIN
      If booPass And VBA.Len(udtClauses.JoinChain) > 0 Then
           Let booPass = get_asset__fnc_parse_join_chain(udtClauses.JoinChain, vecJoinSpecs, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
@@ -21068,13 +20300,11 @@ Private Function get_mtd__fnc_execute_single_select( _
           End If
      End If
 
-     ' 3. WHERE
      If booPass And VBA.Len(udtClauses.WhereClause) > 0 Then
           Let vecWorkMat = res_asset__fnc_filter_matrix_by_cond(vecWorkMat, udtClauses.WhereClause, m_strCipherKey, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' 4. GROUP BY & AGGREGATES
      If booPass Then
           Let booHasAgg = get_atom__fnc_contains_aggregate(udtClauses.SelectClause, StrError)
           If VBA.Len(udtClauses.GroupByClause) > 0 Or booHasAgg Or VBA.Len(udtClauses.HavingClause) > 0 Then
@@ -21083,38 +20313,32 @@ Private Function get_mtd__fnc_execute_single_select( _
           End If
      End If
 
-     ' 5. HAVING
      If booPass And VBA.Len(udtClauses.HavingClause) > 0 Then
           Let vecWorkMat = res_asset__fnc_filter_matrix_by_cond(vecWorkMat, udtClauses.HavingClause, m_strCipherKey, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' 6. WINDOW FUNCTIONS (ROW_NUMBER() OVER)
      If booPass Then
           Let strCleanedSelect = udtClauses.SelectClause
           Let vecWorkMat = get_asset__fnc_eval_window_funcs(vecWorkMat, strCleanedSelect, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' 7. SELECT PROJECTION
      If booPass Then
           Let vecWorkMat = get_asset__fnc_project_select(vecWorkMat, strCleanedSelect, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' 8. DISTINCT
      If booPass And udtClauses.IsDistinct Then
           Let vecWorkMat = get_asset__fnc_deduplicate_rows(vecWorkMat, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' 9. ORDER BY
      If booPass And VBA.Len(udtClauses.OrderByClause) > 0 Then
           Let vecWorkMat = get_asset__fnc_sort_by_order_clause(vecWorkMat, udtClauses.OrderByClause, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' 10. TOP / LIMIT
      If booPass And udtClauses.HasTop And udtClauses.TopCount > 0& Then
           Let vecWorkMat = get_asset__fnc_slice_top_rows(vecWorkMat, udtClauses.TopCount, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
@@ -21131,24 +20355,23 @@ Private Function get_mtd__fnc_execute_single_select( _
           Let get_mtd__fnc_execute_single_select = Empty
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecJoinSpecs
      Erase vecDualMat
      Let vecWorkMat = Empty
      Let vecRightMat = Empty
      If Not LstTargetTableDummie Is Nothing Then Set LstTargetTableDummie = Nothing
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__fnc_resolve_data_source( _
      ByVal strSourceExpr As String, _
      ByRef LstTargetTable As Excel.ListObject, _
      ByRef vecCteDict As Variant, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_resolve_data_source"
      Dim wksSheet As Excel.Worksheet
      Dim lstObj As Excel.ListObject
@@ -21158,27 +20381,22 @@ Private Function get_mtd__fnc_resolve_data_source( _
      Dim strSubSql As String
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booFound = False
      Let strCleanExpr = VBA.Trim$(strSourceExpr)
 
-     ' 1. Inline derived table / subquery: (SELECT ...)
      If VBA.Left$(strCleanExpr, 1) = "(" And VBA.Right$(strCleanExpr, 1) = ")" Then
           Let strSubSql = VBA.Trim$(VBA.Mid$(strCleanExpr, 2&, VBA.Len(strCleanExpr) - 2&))
           Let get_mtd__fnc_resolve_data_source = get_mtd__fnc_execute_set_pipeline(strSubSql, LstTargetTable, vecCteDict, StrError)
           GoTo EH
      End If
 
-     ' 2. Check CTE cache
      If res_util__fnc_native_dict_exists(vecCteDict, VBA.UCase$(strCleanExpr), StrError) Then
           Let get_mtd__fnc_resolve_data_source = res_util__fnc_native_dict_get(vecCteDict, VBA.UCase$(strCleanExpr), StrError)
           GoTo EH
      End If
 
-     ' 3. Search Workbook ListObjects by exact name
      Set lstObj = res_atom__fnc_get_table_by_name(strCleanExpr, StrError)
      If Not lstObj Is Nothing Then
           If lstObj.DataBodyRange Is Nothing Then
@@ -21200,31 +20418,28 @@ Private Function get_mtd__fnc_resolve_data_source( _
           Set LstTargetTable = lstObj
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set wksSheet = Nothing
      Set lstObj = Nothing
      Erase vecResMat
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub get_mtd__prc_split_union_branches( _
      ByVal StrSqlText As String, _
      ByRef colOutParts As VBA.Collection, _
      ByRef colOutModes As VBA.Collection, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__prc_split_union_branches"
      Dim lngPosUnion As Long
      Dim lngCurStart As Long
      Dim strAfterUnion As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colOutParts = New VBA.Collection
      Set colOutModes = New VBA.Collection
      Let lngCurStart = 1&
@@ -21247,19 +20462,17 @@ Private Sub get_mtd__prc_split_union_branches( _
 
      Call colOutParts.Add(VBA.Trim$(VBA.Mid$(StrSqlText, lngCurStart)))
 
-EH: ' CLEANUP ZONE ---------------------------------------------
-
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub get_mtd__prc_export_listobject( _
      ByRef vecResultMat As Variant, _
      ByVal rngTopLeft As Excel.Range, _
      ByVal strTableName As String, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__prc_export_listobject"
      Dim wksDest As Excel.Worksheet
      Dim lstExisting As Excel.ListObject
@@ -21269,10 +20482,8 @@ Private Sub get_mtd__prc_export_listobject( _
      Dim lngRows As Long
      Dim lngCols As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      If rngTopLeft Is Nothing Then
           Let booPass = False
@@ -21299,23 +20510,22 @@ Private Sub get_mtd__prc_export_listobject( _
           Let lstCreated.Name = strTableName
      End If
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set wksDest = Nothing
      Set lstExisting = Nothing
      Set lstCreated = Nothing
      Set rngTarget = Nothing
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function get_mtd__fnc_xsa_get_main_matrix( _
      ByVal StrQuery As String, _
      ByRef LstTargetTable As Excel.ListObject, _
      ByRef VecDataMatrix As Variant, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_xsa_get_main_matrix"
      Dim vecCteDict As Variant
      Dim vecResult As Variant
@@ -21323,68 +20533,54 @@ Private Function get_mtd__fnc_xsa_get_main_matrix( _
      Dim strCleanSql As String
      Dim StrError As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let vecCteDict = Empty
      Let vecResult = Empty
      Let booPass = True
      Let strCleanSql = VBA.vbNullString
 
-     ' Reset module-level execution state, error flags, and token cache
      Let m_booHasError = False
      Let m_vecResultMatrix = Empty
      Erase m_vecTokensGet
 
-     ' Guard clause: reject empty or whitespace-only SQL input
      If VBA.Len(VBA.Trim$(StrQuery)) = 0 Then
           Let booPass = False
           Let StrError = sFn & ": Empty SQL query string."
      End If
 
-     ' Step 1: Initialize session encryption key and strip SQL comments (-- and /* */)
-     ' FIXME 1. unnecesary tasks
-
-     ' Step 2: Collapse redundant whitespace, tabs, and line breaks into single spaces
      If booPass Then
           Let strCleanSql = res_util__fnc_normalize_whitespace(StrQuery, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' Step 3: Verify lexical safety and structural delimiter balance
      If booPass Then
           If Not res_util__fnc_validate_lexical_integrity(strCleanSql, StrError) Then
                Let booPass = False
           End If
      End If
 
-     ' Step 4: Lexically scan clean SQL into global token array (m_vecTokens)
      If booPass Then
           If Not res_asset__fnc_tokenize_sql(strCleanSql, m_vecTokensGet, StrError) Then
                Let booPass = False
           End If
      End If
 
-     ' Step 5: Instantiate native dictionary to store materialized CTE result matrices
      If booPass Then
           Let vecCteDict = res_util__fnc_create_native_dict(StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' Step 6: Extract and evaluate WITH...AS CTE blocks, stripping them from strCleanSql
      If booPass Then
           Let strCleanSql = get_mtd__fnc_extract_ctes(strCleanSql, LstTargetTable, vecCteDict, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' Step 7: Execute main SELECT / UNION set pipeline and retrieve 2D result matrix
      If booPass Then
           Let vecResult = get_mtd__fnc_execute_set_pipeline(strCleanSql, LstTargetTable, vecCteDict, StrError)
           If VBA.Len(StrError) > 0 Then Let booPass = False
      End If
 
-     ' Step 8: Cache result matrix and optionally export output to destination ListObject
      If booPass Then
           Let m_vecResultMatrix = vecResult
           If Not m_rngDestTopLeft Is Nothing And VBA.Len(m_strOutputTableName) > 0 Then
@@ -21393,7 +20589,6 @@ Private Function get_mtd__fnc_xsa_get_main_matrix( _
           End If
      End If
 
-     ' Step 9: Propagate failure status and error diagnostics to module state
      If Not booPass Then
           Let StrErrorMsg = StrError
      End If
@@ -21401,14 +20596,14 @@ Private Function get_mtd__fnc_xsa_get_main_matrix( _
      Let get_mtd__fnc_xsa_get_main_matrix = booPass
      Let VecDataMatrix = vecResult
 
-EH: ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let vecCteDict = Empty
      Let vecResult = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__prc_xsa_rst_as_structure_packer( _
      ByVal StrQuery As String, _
      ByVal TargetTable As Excel.ListObject, _
@@ -21418,7 +20613,6 @@ Private Function get_mtd__prc_xsa_rst_as_structure_packer( _
      ByVal booSuccess As Boolean, _
      ByVal StrMsgError As String) As TXSARecordset
 
-     ' VARIABLES DECLARATION ZONE  --------------------------------
      Const sFn As String = "get_mtd__prc_xsa_rst_as_structure_packer"
      Dim typRst As TXSARecordset
      Dim rngRangeLO As Range
@@ -21435,10 +20629,8 @@ Private Function get_mtd__prc_xsa_rst_as_structure_packer( _
      Dim LngNumColQV As Long
      Dim LngNumRowQV As Long
 
-     ' PROGRAM BODY ZONE ------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE     ------------------------------
      Let booTable = (Not TargetTable Is Nothing)
      Let booNoBody = False
      If booTable Then Let booNoBody = (TargetTable.DataBodyRange Is Nothing)
@@ -21490,7 +20682,7 @@ Private Function get_mtd__prc_xsa_rst_as_structure_packer( _
           Let .TableName = pStrTableName
           Let .TableNameListObject = pStrQueryLO
           Set .DataRange = rngRangeLO
-          Let .lngMaxId = IIf(booNoBody, -1, LngIndexAutoincrement) * 1&
+          Let .LngMaxId = IIf(booNoBody, -1, LngIndexAutoincrement) * 1&
           Let .LngNextId = IIf(booNoBody, -1, LngIndexAutoincrement) + 1&
           Let .QueryString = StrQuery
           Let .ErrorMessage = IIf(BooVersion, StrMsgError, StrError)
@@ -21502,7 +20694,6 @@ Private Function get_mtd__prc_xsa_rst_as_structure_packer( _
      Exit Function
 
 EH:
-     ' PROGRAM FOOTER ZONE ----------------------------------------
      With typRst
           Let .Success = False
           Let .ErrorMessage = "Error in get_mtd__prc_xsa_rst_as_structure_packer: " & Err.Description
@@ -21514,6 +20705,7 @@ EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__prc_xsa_rst_as_object_packer( _
      ByVal StrQuery As String, _
      ByVal TargetTable As Excel.ListObject, _
@@ -21523,7 +20715,6 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
      ByVal booSuccess As Boolean, _
      ByVal StrMsgError As String) As XSARecordset
 
-     ' VARIABLES DECLARATION ZONE  --------------------------------
      Const sFn As String = "get_mtd__prc_xsa_rst_as_object_packer"
      Dim oRst As XSARecordset
      Dim rngRangeLO As Range
@@ -21540,10 +20731,8 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
      Dim LngNumColQV As Long
      Dim LngNumRowQV As Long
 
-     ' PROGRAM BODY ZONE ------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE     ------------------------------
      Set oRst = New XSARecordset
 
      Let booTable = (Not TargetTable Is Nothing)
@@ -21557,7 +20746,6 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
           Let vecFinalData = VecProcessedData
      End If
 
-     ' 1. Extract target ListObject dimensions and physical path metadata
      If booTable Then
           With TargetTable
                Let pStrTableName = .Name
@@ -21576,7 +20764,6 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
           Let StrError = IIf(VBA.LenB(StrMsgError) > 0&, StrMsgError, "Table does not exist.")
      End If
 
-     ' 2. Compute query resultset dimensions and resolve isolated error message
      If BooEmptyMatrix Then
           Let LngNumColQV = 0
           Let LngNumRowQV = 0
@@ -21590,7 +20777,6 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
           Let LngNumRowQV = res_util__fnc_array_get_rows(VecProcessedData) - 1&
      End If
 
-     ' 3. Populate XSARecordset properties cleanly without global state leakage
      With oRst
           Let .LngNumCols = LngNumCol
           Let .LngNumRows = LngNumRow
@@ -21604,7 +20790,7 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
           Let .TableName = pStrTableName
           Let .TableNameListObject = pStrQueryLO
           Set .DataRange = rngRangeLO
-          Let .lngMaxId = IIf(booNoBody, -1, LngIndexAutoincrement) * 1&
+          Let .LngMaxId = IIf(booNoBody, -1, LngIndexAutoincrement) * 1&
           Let .LngNextId = IIf(booNoBody, -1, LngIndexAutoincrement) + 1&
           Let .QueryString = StrQuery
           Let .ErrorMessage = IIf(booSuccess, VBA.vbNullString, IIf(BooVersion And (VBA.LenB(StrMsgError) > 0&), StrMsgError, StrError))
@@ -21619,7 +20805,6 @@ Private Function get_mtd__prc_xsa_rst_as_object_packer( _
      Exit Function
 
 EH:
-     ' PROGRAM FOOTER ZONE ----------------------------------------
      With oRst
           Let .Success = False
           Let .ErrorMessage = "Error in get_mtd__prc_xsa_rst_as_object_packer: " & Err.Description
@@ -21632,6 +20817,7 @@ EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__fnc_xsa_build_rst_matrix_data( _
      ByVal StrQuery As String, _
      ByRef VecData As Variant, _
@@ -21640,28 +20826,23 @@ Private Function get_mtd__fnc_xsa_build_rst_matrix_data( _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrMsgError As String) As Excel.ListObject
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "get_mtd__fnc_xsa_build_rst_matrix_data"
      Dim TargetTable As Excel.ListObject
      Dim VecRawData As Variant
      Dim strQueryLocal As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strQueryLocal = VBA.Trim$(StrQuery)
      Set TargetTable = Nothing
      Let VecRawData = Empty
      Let booPass = (VBA.LenB(strQueryLocal) > 0&)
 
-     ' 1. Validate cleaned SQL SELECT syntax
      If booPass Then
           Let booPass = res_atom__fnc_validate_sql_syntax(strQueryLocal, StrMsgError, xsaGETQ)
      End If
 
-     ' 2. Build final result matrix and resolve max AutoIncrement ID if requested
      If booPass Then
           Let booPass = get_mtd__fnc_xsa_get_main_matrix(strQueryLocal, TargetTable, VecRawData, StrMsgError)
 
@@ -21670,26 +20851,25 @@ Private Function get_mtd__fnc_xsa_build_rst_matrix_data( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let booPass = False
      Set get_mtd__fnc_xsa_build_rst_matrix_data = TargetTable
      Let VecData = VecRawData
      Let booSuccess = IIf(UdtDirectives.xsaNoMatrix, booPass, (Not VBA.IsEmpty(VecRawData)) And booPass)
 
-     ' CLEANUP ZONE ---------------------------------------------
      Let VecRawData = Empty
      Let strQueryLocal = VBA.vbNullString
      Set TargetTable = Nothing
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function get_mtd__fnc_xsa( _
      ByVal StrQuery As String, _
      ByVal RecordsetType As En_XSA_SELECT_TYPE, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrMsgError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "get_mtd__fnc_xsa"
      Dim TargetTable As Excel.ListObject
      Dim oSingleRst As XSARecordset
@@ -21702,10 +20882,8 @@ Private Function get_mtd__fnc_xsa( _
      Dim lngNextStructIdx As Long
      Dim lngIndex As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let m_EnTypeCrud = xsaGETQ
      Let booPass = True
      Let booIntrospected = False
@@ -21715,7 +20893,6 @@ Private Function get_mtd__fnc_xsa( _
      Let strSingleQuery = VBA.Trim$(StrQuery)
      Set TargetTable = Nothing
 
-     ' 1. Authorize READ privilege & validate non-empty single query
      Let booPass = ses_core__fnc_check_role_permission("READ", m_udtActiveDB.DbName, StrMsgError)
 
      If booPass And (VBA.LenB(strSingleQuery) = 0&) Then
@@ -21723,7 +20900,6 @@ Private Function get_mtd__fnc_xsa( _
           Let StrMsgError = sFn & ": Empty SQL query string."
      End If
 
-     ' 2. Intercept catalog introspection or execute SELECT query with pre-hydrated directives
      If booPass Then
           Let booPass = dbms_core__fnc_introspect_catalog(strSingleQuery, booIntrospected, VecProcessedData, StrMsgError)
           If booPass And (Not booIntrospected) Then
@@ -21731,7 +20907,6 @@ Private Function get_mtd__fnc_xsa( _
           End If
      End If
 
-     ' 3. Pack result into XSARecordset object or cumulative TXSARecordset UDT array
      If RecordsetType = xsaAsObject Then
           Set oSingleRst = get_mtd__prc_xsa_rst_as_object_packer(strSingleQuery, TargetTable, VecProcessedData, LngIndexAutoincrement, UdtDirectives.xsaNoMatrix, booPass, StrMsgError)
           Call pColRecordsets.Add(oSingleRst)
@@ -21752,7 +20927,7 @@ Private Function get_mtd__fnc_xsa( _
      Let m_booHasError = Not booPass
      Let m_strResponseMsg = StrMsgError
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let m_booHasError = True
@@ -21762,7 +20937,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let get_mtd__fnc_xsa = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let VecProcessedData = Empty
      Let strSingleQuery = VBA.vbNullString
      Set oSingleRst = Nothing
@@ -21776,13 +20950,18 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+'-------------------------------------------------------------------------------
+' SECTION 1. COMPONENT - 3. UPDATE
+'-------------------------------------------------------------------------------
+
 Private Function upd_atom__fnc_bulkwork_alltable( _
      ByVal TargetTable As Excel.ListObject, _
      ByRef VecBulkDataMatrix As Variant, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_alltable"
      Dim vecNormalized As Variant
      Dim vecExistingBody As Variant
@@ -21796,15 +20975,12 @@ Private Function upd_atom__fnc_bulkwork_alltable( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let vecNormalized = Empty
      Let vecExistingBody = Empty
 
-     ' 1. Validate target ListObject, non-empty body and payload
      If TargetTable Is Nothing Then
           Let booPass = False
           Let StrErrorMsg = sFn & ", Error: TargetTable reference is Nothing."
@@ -21816,12 +20992,10 @@ Private Function upd_atom__fnc_bulkwork_alltable( _
           Let StrErrorMsg = sFn & ", Error: VecBulkDataMatrix array is empty for full table update."
      End If
 
-     ' 2. Normalize payload into strict 1-based 2D matrix (1 To Rows, 1 To Cols)
      If booPass Then
           Let booPass = res_util__fnc_matrix_2d_normalize(VecBulkDataMatrix, vecNormalized, StrErrorMsg)
      End If
 
-     ' 3. Verify matrix dimensions do not exceed physical ListObject bounds
      If booPass Then
           Let lngVecRows = UBound(vecNormalized, 1&)
           Let lngVecCols = UBound(vecNormalized, 2&)
@@ -21836,7 +21010,6 @@ Private Function upd_atom__fnc_bulkwork_alltable( _
           End If
      End If
 
-     ' 4. Read existing DataBodyRange in single O(1) COM-Edge call & merge in RAM
      If booPass Then
           Let vecExistingBody = res_util__fnc_range_to_matrix_2d(TargetTable.DataBodyRange, StrErrorMsg)
           Let booPass = (VBA.LenB(StrErrorMsg) = 0&) And VBA.IsArray(vecExistingBody)
@@ -21857,7 +21030,6 @@ Private Function upd_atom__fnc_bulkwork_alltable( _
                Next r
           Next c
 
-          ' 5. Commit through unified DML pipeline (protects AI & Formulas)
           Let booPass = res_core__fnc_execute_dml_pipeline( _
                EnOperation:=xsaUPDQ, _
                lstTarget:=TargetTable, _
@@ -21868,7 +21040,7 @@ Private Function upd_atom__fnc_bulkwork_alltable( _
                lngAffected:=lngVecRows)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = StrErrorMsg & VBA.IIf(VBA.LenB(StrErrorMsg) > 0&, " | ", VBA.vbNullString) & _
@@ -21877,7 +21049,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_atom__fnc_bulkwork_alltable = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let vecNormalized = Empty
      Let vecExistingBody = Empty
      Erase vecSnapMat
@@ -21885,6 +21056,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_allrow( _
      ByVal TargetTable As Excel.ListObject, _
      ByRef VecBulkDataMatrix As Variant, _
@@ -21893,7 +21065,6 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
      ByRef StrErrorMsg As String, _
      Optional ByVal StrSetPart As String = "*") As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_allrow"
      Dim colWhereTerms As VBA.Collection
      Dim colRawSetItems As VBA.Collection
@@ -21928,10 +21099,8 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set colWhereTerms = Nothing
      Set colRawSetItems = Nothing
      Set colTargetCols = Nothing
@@ -21949,7 +21118,6 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
      Let lngEqPos = 0&
      Let lngUniqueAffected = 0&
 
-     ' 1. Validate target ListObject, non-empty body, WHERE projections and payload
      If TargetTable Is Nothing Then
           Let StrErrorMsg = sFn & ", Error: TargetTable reference is Nothing."
           Let booPass = False
@@ -21964,12 +21132,10 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
           Let booPass = False
      End If
 
-     ' 2. Normalize payload (2D matrix T x K / 1 x K or 1D vector 1 x K) into strict 1-based 2D matrix
      If booPass Then
           Let booPass = res_util__fnc_matrix_2d_normalize(VecBulkDataMatrix, vecNormalized, StrErrorMsg)
      End If
 
-     ' 3. Resolve target column projection map (all columns 1..C or explicit SET column list)
      If booPass Then
           Let lngInRows = UBound(vecNormalized, 1&)
           Let lngInCols = UBound(vecNormalized, 2&)
@@ -22024,7 +21190,6 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
           End If
      End If
 
-     ' 4. Split top-level WHERE terms and enforce relational cardinality (InRows = T or InRows = 1)
      If booPass Then
           Set colWhereTerms = res_util__fnc_split_top_level_by_delimiter(StrWherePart, ",", strLocalErr)
           If (VBA.LenB(strLocalErr) > 0&) Or (colWhereTerms Is Nothing) Then
@@ -22043,7 +21208,6 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
           End If
      End If
 
-     ' 5. Load full table (headers + data) in single COM-Edge call & clone snapshot in RAM
      If booPass Then
           Let vecFullTable = res_util__fnc_range_to_matrix_2d(TargetTable.Range, StrErrorMsg)
           Let booPass = (VBA.LenB(StrErrorMsg) = 0&) And VBA.IsArray(vecFullTable)
@@ -22069,7 +21233,6 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
           End If
      End If
 
-     ' 6. Evaluate each WHERE term in RAM and broadcast its corresponding matrix row onto projected columns
      If booPass Then
           Let i = 1&
           Do While (i <= lngTermCount) And booPass
@@ -22114,7 +21277,6 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
           Loop
      End If
 
-     ' 7. Commit mutated RAM snapshot through unified DML pipeline (or skip COM I/O on 0 matches)
      If booPass Then
           If lngUniqueAffected > 0& Then
                Let booPass = res_core__fnc_execute_dml_pipeline( _
@@ -22130,7 +21292,7 @@ Private Function upd_atom__fnc_bulkwork_allrow( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = StrErrorMsg & VBA.IIf(VBA.LenB(StrErrorMsg) > 0&, " | ", VBA.vbNullString) & _
@@ -22139,7 +21301,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_atom__fnc_bulkwork_allrow = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set colWhereTerms = Nothing
      Set colRawSetItems = Nothing
      Set colTargetCols = Nothing
@@ -22160,6 +21321,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_allcol( _
      ByVal TargetTable As Excel.ListObject, _
      ByRef VecDataMatrix As Variant, _
@@ -22167,7 +21329,6 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_allcol"
      Dim colRawItems As VBA.Collection
      Dim colTargetCols As VBA.Collection
@@ -22192,10 +21353,8 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Set colRawItems = Nothing
      Set colTargetCols = Nothing
      Let vecNormalized = Empty
@@ -22207,7 +21366,6 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
      Let lngEqPos = 0&
      Let lngTargetCount = 0&
 
-     ' 1. Validate target ListObject, non-empty body, SET clause and matrix payload
      If TargetTable Is Nothing Then
           Let StrErrorMsg = sFn & ", Error: TargetTable reference is Nothing."
           Let booPass = False
@@ -22222,12 +21380,10 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
           Let booPass = False
      End If
 
-     ' 2. Normalize slot payload into strict 1-based 2D matrix (1 To InRows, 1 To InCols)
      If booPass Then
           Let booPass = res_util__fnc_matrix_2d_normalize(VecDataMatrix, vecNormalized, StrErrorMsg)
      End If
 
-     ' 3. Parse SET target column list (supports arbitrary column order & Gandalf 'col = val')
      If booPass Then
           Set colRawItems = res_util__fnc_split_top_level_by_delimiter(StrSetPart, ",", strLocalErr)
           If (VBA.LenB(strLocalErr) > 0&) Or (colRawItems Is Nothing) Then
@@ -22263,12 +21419,10 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
           End If
      End If
 
-     ' 4. Map target columns to physical ListObject indices in O(1) (enforces existence & uniqueness)
      If booPass Then
           Let booPass = res_atom__fnc_map_list_object_columns(TargetTable, colTargetCols, vecColMap, StrErrorMsg)
      End If
 
-     ' 5. Validate 2D matrix dimensions against projected column count and physical table rows
      If booPass Then
           Let lngInRows = UBound(vecNormalized, 1&)
           Let lngInCols = UBound(vecNormalized, 2&)
@@ -22286,7 +21440,6 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
           End If
      End If
 
-     ' 6. Load 1-based RAM snapshot in single COM-Edge read & project columns in arbitrary order
      If booPass Then
           Let vecExistingBody = res_util__fnc_range_to_matrix_2d(TargetTable.DataBodyRange, StrErrorMsg)
           Let booPass = (VBA.LenB(StrErrorMsg) = 0&) And VBA.IsArray(vecExistingBody)
@@ -22321,7 +21474,7 @@ Private Function upd_atom__fnc_bulkwork_allcol( _
                lngAffected:=lngInRows)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = StrErrorMsg & VBA.IIf(VBA.LenB(StrErrorMsg) > 0&, " | ", VBA.vbNullString) & _
@@ -22330,7 +21483,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_atom__fnc_bulkwork_allcol = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set colRawItems = Nothing
      Set colTargetCols = Nothing
      Let vecNormalized = Empty
@@ -22344,6 +21496,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
      ByVal LngListrowsCount As Long, _
      ByVal LngListColsCount As Long, _
@@ -22354,7 +21507,6 @@ Private Function upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
      ByRef StrErrorMsg As String, _
      ByRef booSuccess As Boolean) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_generate_repeated_bulk_data"
      Dim colAssigns As VBA.Collection
      Dim vecDummyHdr(1 To 1) As Variant
@@ -22372,10 +21524,8 @@ Private Function upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------
      Set colAssigns = Nothing
      Let vecDummyHdr(1&) = "__DUAL__"
      Let vecDummyRow(1&) = 1&
@@ -22389,13 +21539,11 @@ Private Function upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
      Let lngAssignCount = 0&
      Let lngEqPos = 0&
 
-     ' 1. Validate physical table dimensions
      If (LngListColsCount <= 0&) Or (LngListrowsCount <= 0&) Then
           Let StrErrorMsg = sFn & ", Error: " & VBA.vbNewLine & "TargetTable has no rows or columns to update."
           Let booPass = False
      End If
 
-     ' 2. Validate Gandalf wildcard pattern (only column-oriented SET col = val WHERE * is supported)
      If booPass Then
           If (Not BooAllSet) And BooAllWhere Then
                Set colAssigns = res_util__fnc_split_top_level_by_delimiter(StrSetPart, ",", strEvalErr)
@@ -22418,7 +21566,6 @@ Private Function upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
           End If
      End If
 
-     ' 3. Allocate 1-based 2D matrix (1 To Rows, 1 To K) and populate repeated evaluated constants per column
      If booPass Then
           Let lngAssignCount = colAssigns.Count
           ReDim vecMatrixOut(1& To LngListrowsCount, 1& To lngAssignCount)
@@ -22460,7 +21607,7 @@ Private Function upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = StrErrorMsg & VBA.IIf(VBA.LenB(StrErrorMsg) > 0&, " | ", VBA.vbNullString) & _
@@ -22474,7 +21621,6 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------
           Let upd_atom__fnc_bulkwork_generate_repeated_bulk_data = Empty
      End If
 
-     ' CLEANUP ZONE ---------------------------------------
      Set colAssigns = Nothing
      Erase vecDummyHdr
      Erase vecDummyRow
@@ -22488,6 +21634,7 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub upd_atom__fnc_bulkwork_parse_condition( _
      ByVal strCond As String, _
      ByRef OutCol As String, _
@@ -22495,7 +21642,6 @@ Private Sub upd_atom__fnc_bulkwork_parse_condition( _
      ByRef OutVal As String, _
      ByRef StrMsgError As String)
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_parse_condition"
      Dim varOps As Variant
      Dim strOpFound As String
@@ -22503,10 +21649,8 @@ Private Sub upd_atom__fnc_bulkwork_parse_condition( _
      Dim lngLPos As Long, lngUPos As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let varOps = Array("<=", ">=", "<>", "=", ">", "<", " LIKE ", " IN ")
 
      Let lngLPos = LBound(varOps)
@@ -22523,30 +21667,26 @@ Private Sub upd_atom__fnc_bulkwork_parse_condition( _
      Next i
 
 EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Let varOps = Empty
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description & VBA.vbNewLine & "Error: " & vbObjectError + 650 & ", . Operador condicional no soportado en: " & strCond)
 
 End Sub
+
 Private Function upd_atom__fnc_bulkwork_get_column_index( _
      ByRef Tbl As Excel.ListObject, _
      ByVal strColName As String) As Long
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_get_column_index"
      Dim lngColCount As Long
      Dim lngFoundCol As Long
      Dim i As Long
      Dim booFound As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let lngFoundCol = 0&
      Let booFound = False
 
-     ' 1. Validate ListObject reference and scan headers (Single Exit)
      If Not Tbl Is Nothing Then
           Let lngColCount = Tbl.ListColumns.Count
           Let i = 1&
@@ -22561,21 +21701,19 @@ Private Function upd_atom__fnc_bulkwork_get_column_index( _
           Loop
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
-     ' Reset return value safely on unexpected runtime error
+EH:
      If VBA.Err.Number <> 0& Then Let lngFoundCol = 0&
      Let upd_atom__fnc_bulkwork_get_column_index = lngFoundCol
 
-     ' CLEANUP ZONE ------------------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_get_row_index( _
      ByRef Tbl As Excel.ListObject, _
      ByVal lngColIdx As Long, _
      ByVal strValue As String) As Long
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_get_row_index"
      Dim vecColData As Variant
      Dim varCellVal As Variant
@@ -22585,17 +21723,14 @@ Private Function upd_atom__fnc_bulkwork_get_row_index( _
      Dim j As Long
      Dim booFound As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let vecColData = Empty
      Let varCellVal = Empty
      Let strErrDummy = VBA.vbNullString
      Let lngFoundRow = 0&
      Let booFound = False
 
-     ' 1. Validate ListObject reference, column bounds & non-empty body
      If (Not Tbl Is Nothing) And (lngColIdx >= 1&) Then
           If (lngColIdx <= Tbl.ListColumns.Count) And (Not Tbl.DataBodyRange Is Nothing) Then
                Let vecColData = res_util__fnc_range_to_matrix_2d(Tbl.ListColumns(lngColIdx).DataBodyRange, strErrDummy)
@@ -22604,7 +21739,6 @@ Private Function upd_atom__fnc_bulkwork_get_row_index( _
                     Let lngRowCount = UBound(vecColData, 1&)
                     Let j = 1&
 
-                    ' 2. Scan strict 1-based 2D column vector in RAM (Single Exit Point)
                     Do While (j <= lngRowCount) And Not booFound
                          Let varCellVal = vecColData(j, 1&)
                          If (Not VBA.IsNull(varCellVal)) And (Not VBA.IsEmpty(varCellVal)) Then
@@ -22619,20 +21753,19 @@ Private Function upd_atom__fnc_bulkwork_get_row_index( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let lngFoundRow = 0&
      Let upd_atom__fnc_bulkwork_get_row_index = lngFoundRow
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let vecColData = Empty
      Let varCellVal = Empty
      Let strErrDummy = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_parse_csv_line(ByVal StrLine As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_parse_csv_line"
      Dim varItems() As String
      Dim strCurrent As String
@@ -22642,10 +21775,8 @@ Private Function upd_atom__fnc_bulkwork_parse_csv_line(ByVal StrLine As String) 
      Dim i As Long
      Dim ch As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let lngCount = 0
      Let blnInQuote = False
      Let strCurrent = VBA.vbNullString
@@ -22668,22 +21799,20 @@ Private Function upd_atom__fnc_bulkwork_parse_csv_line(ByVal StrLine As String) 
      ReDim Preserve varItems(0 To lngCount)
      Let varItems(lngCount) = VBA.Trim(strCurrent)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Let upd_atom__fnc_bulkwork_parse_csv_line = varItems
      Erase varItems
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_clean_value(ByVal strValue As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_clean_value"
      Dim s As String
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let s = upd_atom__fnc_bulkwork_clean_quotes(strValue)
 
      If VBA.IsNumeric(s) Then
@@ -22693,20 +21822,17 @@ Private Function upd_atom__fnc_bulkwork_clean_value(ByVal strValue As String) As
      End If
 
 EH:
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_clean_quotes(ByVal strVal As String) As String
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_clean_quotes"
      Dim s As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let s = VBA.Trim(strVal)
 
      If (VBA.Left(s, 1) = "'" And VBA.Right(s, 1) = "'") Or (VBA.Left(s, 1) = """" And VBA.Right(s, 1) = """") Then
@@ -22716,14 +21842,13 @@ Private Function upd_atom__fnc_bulkwork_clean_quotes(ByVal strVal As String) As 
      End If
 
 EH:
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Let upd_atom__fnc_bulkwork_clean_quotes = s
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_extract_update_table(ByVal StrSqlQuery As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_extract_update_table"
      Dim vecTokens() As String
      Dim strCleanedQuery As String
@@ -22733,10 +21858,8 @@ Private Function upd_atom__fnc_bulkwork_extract_update_table(ByVal StrSqlQuery A
      Dim lngPosUpdate As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let strCleanedQuery = VBA.vbNullString
      Let strUpperQuery = VBA.vbNullString
@@ -22749,7 +21872,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_table(ByVal StrSqlQuery A
           Let booPass = False
      End If
 
-     ' 1. Normalize line breaks/tabs and locate the "UPDATE" keyword
      If booPass Then
           Let strCleanedQuery = StrSqlQuery
           Let strCleanedQuery = VBA.Replace$(strCleanedQuery, VBA.vbCrLf, " ")
@@ -22766,7 +21888,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_table(ByVal StrSqlQuery A
           End If
      End If
 
-     ' 2. Isolate substring after "UPDATE" (handling optional "BULK" keyword)
      If booPass Then
           Let strSubPart = VBA.Trim$(VBA.Mid$(strCleanedQuery, lngPosUpdate + 7&))
 
@@ -22779,7 +21900,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_table(ByVal StrSqlQuery A
           End If
      End If
 
-     ' 3. Extract the first token as the table name and strip identifier wrappers
      If booPass Then
           Let vecTokens = VBA.Split(strSubPart, " ")
 
@@ -22799,10 +21919,9 @@ Private Function upd_atom__fnc_bulkwork_extract_update_table(ByVal StrSqlQuery A
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecTokens
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      If booPass Then
           Let upd_atom__fnc_bulkwork_extract_update_table = strExtractedTable
      Else
@@ -22812,9 +21931,9 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_extract_update_set(ByVal StrSqlQuery As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_extract_update_set"
      Dim strCleanedQuery As String
      Dim strSubPart As String
@@ -22823,10 +21942,8 @@ Private Function upd_atom__fnc_bulkwork_extract_update_set(ByVal StrSqlQuery As 
      Dim lngPosWhere As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let strCleanedQuery = VBA.Trim$(StrSqlQuery)
      Let strSubPart = VBA.vbNullString
@@ -22838,7 +21955,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_set(ByVal StrSqlQuery As 
           Let booPass = False
      End If
 
-     ' 1. Normalize whitespace outside quotes & strip trailing semicolon (100% DRY)
      If booPass Then
           Let strCleanedQuery = res_util__fnc_normalize_whitespace(strCleanedQuery, strErrDummy)
           If VBA.LenB(strErrDummy) > 0& Then
@@ -22855,7 +21971,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_set(ByVal StrSqlQuery As 
           End If
      End If
 
-     ' 2. Locate top-level WHERE keyword outside quotes/parens and extract SET assignments
      If booPass Then
           Let lngPosWhere = res_util__fnc_find_keyword_top_level(strCleanedQuery, "WHERE", lngPosSet + 3&, strErrDummy)
 
@@ -22872,11 +21987,10 @@ Private Function upd_atom__fnc_bulkwork_extract_update_set(ByVal StrSqlQuery As 
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanedQuery = VBA.vbNullString
      Let strErrDummy = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      If booPass Then
           Let upd_atom__fnc_bulkwork_extract_update_set = strSubPart
      Else
@@ -22887,9 +22001,9 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_bulkwork_extract_update_where(ByVal StrQuery As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_bulkwork_extract_update_where"
      Dim strCleanedQuery As String
      Dim strSubStr As String
@@ -22898,10 +22012,8 @@ Private Function upd_atom__fnc_bulkwork_extract_update_where(ByVal StrQuery As S
      Dim lngEndPos As Long
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let strCleanedQuery = VBA.Trim$(StrQuery)
      Let strSubStr = VBA.vbNullString
@@ -22913,7 +22025,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_where(ByVal StrQuery As S
           Let booPass = False
      End If
 
-     ' 1. Normalize whitespace outside quotes & locate top-level WHERE keyword (100% DRY)
      If booPass Then
           Let strCleanedQuery = res_util__fnc_normalize_whitespace(strCleanedQuery, strErrDummy)
           If VBA.LenB(strErrDummy) > 0& Then
@@ -22930,7 +22041,6 @@ Private Function upd_atom__fnc_bulkwork_extract_update_where(ByVal StrQuery As S
           End If
      End If
 
-     ' 2. Extract WHERE predicate and strip trailing ORDER BY / LIMIT at top level
      If booPass Then
           Let strSubStr = VBA.Trim$(VBA.Mid$(strCleanedQuery, lngWherePos + 5&))
 
@@ -22949,11 +22059,10 @@ Private Function upd_atom__fnc_bulkwork_extract_update_where(ByVal StrQuery As S
           End If
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strCleanedQuery = VBA.vbNullString
      Let strErrDummy = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      If booPass Then
           Let upd_atom__fnc_bulkwork_extract_update_where = strSubStr
      Else
@@ -22964,17 +22073,15 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_validate_prefix(ByVal strCleanSql As String, ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_validate_prefix"
      Dim lngUpdPos As Long
      Dim booValid As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booValid = False
      Let lngUpdPos = res_util__fnc_find_keyword_top_level(strCleanSql, "UPDATE", 1&, StrError)
      If lngUpdPos = 1& Then
@@ -22985,22 +22092,19 @@ Private Function upd_atom__fnc_validate_prefix(ByVal strCleanSql As String, ByRe
 
      Let upd_atom__fnc_validate_prefix = booValid
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_strip_qualifier(ByVal strColRef As String, ByRef StrError As String) As String
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_strip_qualifier"
      Dim strClean As String
      Dim lngDotPos As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strClean = res_util__fnc_unquote_sql_identifier(VBA.Trim$(strColRef), StrError)
      Let lngDotPos = VBA.InStr(1&, strClean, ".")
      If lngDotPos > 0& Then
@@ -23009,13 +22113,13 @@ Private Function upd_atom__fnc_strip_qualifier(ByVal strColRef As String, ByRef 
           Let upd_atom__fnc_strip_qualifier = strClean
      End If
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Let strClean = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_parse_update_clauses( _
      ByVal strCleanSql As String, _
      ByRef strOutTable As String, _
@@ -23025,7 +22129,6 @@ Private Function upd_atom__fnc_parse_update_clauses( _
      ByRef StrError As String, _
      Optional ByRef StrOutFromClause As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_parse_update_clauses"
      Dim colTblParts As VBA.Collection
      Dim strWork As String
@@ -23037,10 +22140,8 @@ Private Function upd_atom__fnc_parse_update_clauses( _
      Dim lngSetEndPos As Long
      Dim lngAsPos As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strOutTable = VBA.vbNullString
      Let strOutAlias = VBA.vbNullString
      Let strOutSetClause = VBA.vbNullString
@@ -23052,7 +22153,6 @@ Private Function upd_atom__fnc_parse_update_clauses( _
           Let strWork = VBA.Trim$(VBA.Left$(strWork, VBA.Len(strWork) - 1&))
      End If
 
-     ' 1. Validate UPDATE prefix & locate mandatory SET clause
      Let booPass = upd_atom__fnc_validate_prefix(strWork, StrError)
 
      If booPass Then
@@ -23063,7 +22163,6 @@ Private Function upd_atom__fnc_parse_update_clauses( _
           End If
      End If
 
-     ' 2. Extract primary target table and optional alias before SET
      If booPass Then
           Let strTargetSpec = VBA.Trim$(VBA.Mid$(strWork, 7&, lngSetPos - 7&))
           If VBA.Len(strTargetSpec) = 0& Then
@@ -23084,7 +22183,6 @@ Private Function upd_atom__fnc_parse_update_clauses( _
           End If
      End If
 
-     ' 3. Locate top-level FROM and WHERE boundaries & slice SET / FROM / WHERE
      If booPass Then
           Let lngFromPos = res_util__fnc_find_keyword_top_level(strWork, "FROM", lngSetPos + 3&, StrError)
           Let lngWherePos = res_util__fnc_find_keyword_top_level(strWork, "WHERE", lngSetPos + 3&, StrError)
@@ -23134,22 +22232,21 @@ Private Function upd_atom__fnc_parse_update_clauses( _
 
      Let upd_atom__fnc_parse_update_clauses = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colTblParts = Nothing
      Let strWork = VBA.vbNullString
      Let strTargetSpec = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_parse_set_assignments( _
      ByVal strSetClause As String, _
      ByRef colOutCols As VBA.Collection, _
      ByRef colOutExprs As VBA.Collection, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_atom__fnc_parse_set_assignments"
      Dim colPairs As VBA.Collection
      Dim strPair As String
@@ -23159,10 +22256,8 @@ Private Function upd_atom__fnc_parse_set_assignments( _
      Dim lngEqPos As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colOutCols = New VBA.Collection
      Set colOutExprs = New VBA.Collection
      Let booPass = True
@@ -23199,22 +22294,21 @@ Private Function upd_atom__fnc_parse_set_assignments( _
 
      Let upd_atom__fnc_parse_set_assignments = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colPairs = Nothing
      Let strPair = VBA.vbNullString
      Let strColPart = VBA.vbNullString
      Let strExprPart = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_util__fnc_build_eval_headers( _
      ByRef vecWorkMat As Variant, _
      ByVal StrAlias As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_util__fnc_build_eval_headers"
      Dim vecHdrs() As Variant
      Dim strCleanAlias As String
@@ -23222,10 +22316,8 @@ Private Function upd_util__fnc_build_eval_headers( _
      Dim lngCols As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngCols = UBound(vecWorkMat, 2)
      Let strCleanAlias = res_util__fnc_unquote_sql_identifier(VBA.Trim$(StrAlias), StrError)
      ReDim vecHdrs(1 To lngCols)
@@ -23241,22 +22333,21 @@ Private Function upd_util__fnc_build_eval_headers( _
 
      Let upd_util__fnc_build_eval_headers = vecHdrs
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecHdrs
      Let strCleanAlias = VBA.vbNullString
      Let strRawHdr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_asset__fnc_exec_internal_select( _
      ByVal strSelectSql As String, _
      ByVal StrCteHeader As String, _
      ByRef VecOutMatrix As Variant, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_asset__fnc_exec_internal_select"
      Dim lstDummyTarget As Excel.ListObject
      Dim vecPrevRstMat As Variant
@@ -23271,16 +22362,13 @@ Private Function upd_asset__fnc_exec_internal_select( _
      Dim lngUb As Long
      Dim i As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set lstDummyTarget = Nothing
      Let VecOutMatrix = Empty
      Let booPass = True
      Let strCleanSub = VBA.Trim$(strSelectSql)
 
-     ' 1. Snapshot caller GET state buffers before invoking internal SELECT engine
      Let vecPrevRstMat = m_vecResultMatrix
      Let booPrevHasErr = m_booHasError
      Let strPrevRespMsg = m_strResponseMsg
@@ -23294,7 +22382,6 @@ Private Function upd_asset__fnc_exec_internal_select( _
           Next i
      End If
 
-     ' 2. Prepend parent WITH (...) CTE header when subquery does not declare its own WITH
      If (VBA.LenB(VBA.Trim$(StrCteHeader)) > 0&) And _
         (VBA.StrComp(VBA.Left$(strCleanSub, 5&), "WITH ", VBA.vbTextCompare) <> 0&) Then
           Let strFullSql = VBA.Trim$(StrCteHeader) & " " & strCleanSub
@@ -23302,10 +22389,8 @@ Private Function upd_asset__fnc_exec_internal_select( _
           Let strFullSql = strCleanSub
      End If
 
-     ' 3. Execute full SELECT / CTE pipeline via get_mtd__fnc_xsa_get_main_matrix
      Let booPass = get_mtd__fnc_xsa_get_main_matrix(strFullSql, lstDummyTarget, VecOutMatrix, StrError)
 
-     ' 4. Restore caller GET state buffers unconditionally
      Let m_vecResultMatrix = vecPrevRstMat
      Let m_booHasError = booPrevHasErr
      Let m_strResponseMsg = strPrevRespMsg
@@ -23317,7 +22402,7 @@ Private Function upd_asset__fnc_exec_internal_select( _
           Next i
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -23325,7 +22410,6 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let upd_asset__fnc_exec_internal_select = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Set lstDummyTarget = Nothing
      Let vecPrevRstMat = Empty
      Erase vecPrevTokensGet
@@ -23335,13 +22419,13 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_asset__fnc_resolve_subqueries( _
      ByRef strExprText As String, _
      ByVal StrCteHeader As String, _
      ByVal BooIsWhereCtx As Boolean, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_asset__fnc_resolve_subqueries"
      Dim vecSubMat As Variant
      Dim strWork As String
@@ -23363,15 +22447,12 @@ Private Function upd_asset__fnc_resolve_subqueries( _
      Dim lngSubCols As Long
      Dim r As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booPass = True
      Let strWork = VBA.Trim$(strExprText)
      Let booFoundSub = True
 
-     ' 1. Iteratively locate & replace parenthesized (SELECT ...) / (WITH ...) blocks
      Do While booPass And booFoundSub
           Let booFoundSub = False
           Let booInQuote = False
@@ -23418,7 +22499,6 @@ Private Function upd_asset__fnc_resolve_subqueries( _
                If Not booFoundSub Then Let lngIdx = lngIdx + 1&
           Loop
 
-          ' 2. Execute matched subquery via GET engine and serialize result to SQL literal
           If booPass And booFoundSub Then
                Let vecSubMat = Empty
                Let booPass = upd_asset__fnc_exec_internal_select(strInner, StrCteHeader, vecSubMat, StrError)
@@ -23446,7 +22526,6 @@ Private Function upd_asset__fnc_resolve_subqueries( _
                     End If
 
                     If booIsInList Then
-                         ' 2.2 IN (SELECT col FROM ...): requires 1 column; serializes 0..N rows
                          If (lngSubRows > 0&) And (lngSubCols <> 1&) Then
                               Let booPass = False
                               Let StrError = sFn & ": Subquery inside IN(...) must project exactly 1 column."
@@ -23461,7 +22540,6 @@ Private Function upd_asset__fnc_resolve_subqueries( _
                               Let strReplacement = strReplacement & ")"
                          End If
                     Else
-                         ' 2.3 Scalar subquery (SET col = (SELECT ...) or WHERE col = (SELECT ...))
                          If (lngSubRows > 1&) Or (lngSubCols > 1&) Then
                               Let booPass = False
                               Let StrError = sFn & ": Scalar subquery returned more than one row or column."
@@ -23481,7 +22559,7 @@ Private Function upd_asset__fnc_resolve_subqueries( _
 
      If booPass Then Let strExprText = strWork
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -23489,7 +22567,6 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let upd_asset__fnc_resolve_subqueries = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Let vecSubMat = Empty
      Let strWork = VBA.vbNullString
      Let strBefore = VBA.vbNullString
@@ -23501,6 +22578,7 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_asset__fnc_apply_from_join_updates( _
      ByRef vecWorkMat As Variant, _
      ByVal StrTargetTable As String, _
@@ -23513,7 +22591,6 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
      ByRef lngOutAffected As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_asset__fnc_apply_from_join_updates"
      Dim dicUniqueRows As Variant
      Dim vecJoinedMat As Variant
@@ -23539,10 +22616,8 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
      Dim c As Long
      Dim k As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let dicUniqueRows = Empty
      Let vecJoinedMat = Empty
      Let lngOutAffected = 0&
@@ -23550,8 +22625,6 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
      Let lngTblRows = UBound(vecWorkMat, 1&)
      Let lngTblCols = UBound(vecWorkMat, 2&)
 
-     ' 1. Detect whether FROM clause already starts with target table (SQL Server style)
-     '    or specifies external CTE/tables only (PostgreSQL style: UPDATE t FROM cte WHERE ...)
      Let strTargetRef = VBA.Trim$(strFromClause)
      Let lngJoinPos = res_util__fnc_find_first_join_keyword(strTargetRef, StrError)
      If lngJoinPos > 1& Then
@@ -23565,7 +22638,6 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
           Let booTargetInFrom = (VBA.StrComp(strFromLeftName, strTableAlias, VBA.vbTextCompare) = 0&)
      End If
 
-     ' 2. Build virtual SELECT query combining target table + FROM/JOIN + WHERE
      If booTargetInFrom Then
           Let strVirtualSql = "SELECT * FROM " & VBA.Trim$(strFromClause)
      ElseIf VBA.LenB(VBA.Trim$(strTableAlias)) > 0& Then
@@ -23578,10 +22650,8 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
           Let strVirtualSql = strVirtualSql & " WHERE " & VBA.Trim$(StrWhereClause)
      End If
 
-     ' 3. Execute virtual SELECT (materializes CTEs, evaluates JOINs & WHERE in RAM)
      Let booPass = upd_asset__fnc_exec_internal_select(strVirtualSql, StrCteHeader, vecJoinedMat, StrError)
 
-     ' 4. Map joined result rows back to physical rows in vecWorkMat & apply SET expressions
      If booPass And VBA.IsArray(vecJoinedMat) Then
           Let lngJoinRows = UBound(vecJoinedMat, 1&)
           Let lngJoinCols = UBound(vecJoinedMat, 2&)
@@ -23602,7 +22672,6 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
                          Let vecJoinedRow(c) = vecJoinedMat(jr, c)
                     Next c
 
-                    ' 4.1 Evaluate SET expressions against full joined row context
                     ReDim vecNewVals(1& To colExprs.Count)
                     For k = 1& To colExprs.Count
                          If booPass Then
@@ -23616,7 +22685,6 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
                          End If
                     Next k
 
-                    ' 4.2 Locate matching target row(s) in vecWorkMat (first lngTblCols of joined row)
                     If booPass Then
                          For tr = 2& To lngTblRows
                               Let booRowMatched = True
@@ -23647,7 +22715,7 @@ Private Function upd_asset__fnc_apply_from_join_updates( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -23655,7 +22723,6 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let upd_asset__fnc_apply_from_join_updates = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Let dicUniqueRows = Empty
      Let vecJoinedMat = Empty
      Erase vecJoinedHdrs
@@ -23670,6 +22737,7 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_asset__fnc_apply_matrix_updates( _
      ByRef vecWorkMat As Variant, _
      ByRef vecEvalHeaders As Variant, _
@@ -23680,7 +22748,6 @@ Private Function upd_asset__fnc_apply_matrix_updates( _
      ByRef vecOutPreview As Variant, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "upd_asset__fnc_apply_matrix_updates"
      Dim colMatchedRows As VBA.Collection
      Dim vecRowSlice() As Variant
@@ -23695,10 +22762,8 @@ Private Function upd_asset__fnc_apply_matrix_updates( _
      Dim c As Long
      Dim k As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colMatchedRows = New VBA.Collection
      Let lngRows = UBound(vecWorkMat, 1)
      Let lngCols = UBound(vecWorkMat, 2)
@@ -23757,16 +22822,16 @@ Private Function upd_asset__fnc_apply_matrix_updates( _
 
      Let upd_asset__fnc_apply_matrix_updates = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colMatchedRows = Nothing
      Erase vecRowSlice
      Erase vecNewVals
      Let varEval = Empty
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_atom__fnc_main_bulkwork( _
      ByVal TargetTable As Excel.ListObject, _
      ByVal StrQuery As String, _
@@ -23776,16 +22841,6 @@ Private Function upd_atom__fnc_main_bulkwork( _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' ******************************************************************
-     ' WILDCARD & PROJECTION BULK UPDATE PATTERNS:
-     ' 1. SET * [WHERE *]                   -> Update entire table (2D matrix)
-     ' 2. SET * WHERE projections_where     -> Update matched rows (1D/2D matrix)
-     ' 3. SET projections_set [WHERE *]     -> Update target cols (2D matrix)
-     ' 4. SET col = val [WHERE *] + Empty   -> Gandalf repeated scalar matrix -> _allcol
-     ' 6. SET cols WHERE projections_where  -> Cross projection rows x cols (1D/2D matrix)
-     ' ******************************************************************
-
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_atom__fnc_main_bulkwork"
      Dim vecLocalBulkData As Variant
      Dim strTrimSet As String
@@ -23801,10 +22856,8 @@ Private Function upd_atom__fnc_main_bulkwork( _
      Dim lngPayloadDim As Long
      Dim lngIdx As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booGandalfOk = True
      Let lngPayloadDim = 0&
@@ -23812,7 +22865,6 @@ Private Function upd_atom__fnc_main_bulkwork( _
      Let strTrimSet = VBA.Trim$(StrSetPart)
      Let strTrimWhere = VBA.Trim$(StrWherePart)
 
-     ' 0. Evaluate strict canonical wildcard flags (avoids false positives on LIKE '*' or literals)
      Let BooAllSet = (strTrimSet = "*")
      Let BooAllWhere = (VBA.LenB(strTrimWhere) = 0&) Or (strTrimWhere = "*")
 
@@ -23821,7 +22873,6 @@ Private Function upd_atom__fnc_main_bulkwork( _
      Let booCols = ((Not BooAllSet) And BooAllWhere)
      Let booCross = ((Not BooAllSet) And (Not BooAllWhere))
 
-     ' 1. Gandalf Logic: synthesize repeated-value matrix when payload omitted in global column mode
      If VBA.IsEmpty(vecLocalBulkData) And booCols Then
           Let vecLocalBulkData = upd_atom__fnc_bulkwork_generate_repeated_bulk_data( _
                TargetTable.ListRows.Count, _
@@ -23835,7 +22886,6 @@ Private Function upd_atom__fnc_main_bulkwork( _
           Let booPass = booGandalfOk And (Not VBA.IsEmpty(vecLocalBulkData))
      End If
 
-     ' 2. Validate O(1) payload dimension contract per wildcard/projection variant
      If booPass And (booTable Or booRows Or booCols Or booCross) Then
           If Not VBA.IsArray(vecLocalBulkData) Then
                Let booPass = False
@@ -23870,25 +22920,19 @@ Private Function upd_atom__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 3. Route to protected wildcard & projection handlers passing TXsaDirectives
      If booPass Then
-          ' 3.1 SET * [WHERE *] -> Full table matrix replacement
           If booTable Then
                Let booPass = upd_atom__fnc_bulkwork_alltable(TargetTable, vecLocalBulkData, UdtDirectives, StrErrorMsg)
 
-          ' 3.2 SET * WHERE projections_where -> Row-oriented relational update
           ElseIf booRows Then
                Let booPass = upd_atom__fnc_bulkwork_allrow(TargetTable, vecLocalBulkData, StrWherePart, UdtDirectives, StrErrorMsg, "*")
 
-          ' 3.3 SET projections_set [WHERE *] -> Column-oriented slice update
           ElseIf booCols Then
                Let booPass = upd_atom__fnc_bulkwork_allcol(TargetTable, vecLocalBulkData, StrSetPart, UdtDirectives, StrErrorMsg)
 
-          ' 3.4 SET projections_set WHERE projections_where -> Cross row/column projection update
           ElseIf booCross Then
                Let booPass = upd_atom__fnc_bulkwork_allrow(TargetTable, vecLocalBulkData, StrWherePart, UdtDirectives, StrErrorMsg, StrSetPart)
 
-          ' 3.5 Unrecognized wildcard pattern
           Else
                Let booPass = False
                Let StrErrorMsg = StrErrorMsg & VBA.IIf(VBA.LenB(StrErrorMsg) > 0&, " | ", VBA.vbNullString) & _
@@ -23896,7 +22940,7 @@ Private Function upd_atom__fnc_main_bulkwork( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = StrErrorMsg & VBA.IIf(VBA.LenB(StrErrorMsg) > 0&, " | ", VBA.vbNullString) & _
@@ -23905,20 +22949,19 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_atom__fnc_main_bulkwork = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let vecLocalBulkData = Empty
      Let strTrimSet = VBA.vbNullString
      Let strTrimWhere = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_core__fnc_main_bulkwork( _
      ByVal StrQuery As String, _
      ByRef VecBulkDataMatrix As Variant, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_core__fnc_main_bulkwork"
      Dim udtTxSpec As TXsaTxTargetSpec
      Dim UdtCtx As TXsaCrudContext
@@ -23936,10 +22979,8 @@ Private Function upd_core__fnc_main_bulkwork( _
      Dim booFormulas As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let m_booHasError = False
      Let m_strResponseMsg = VBA.vbNullString
@@ -23947,14 +22988,12 @@ Private Function upd_core__fnc_main_bulkwork( _
      Erase m_vecTokensUpd
      Let strCleanSql = VBA.Trim$(StrQuery)
 
-     ' 1. Authorize WRITE privilege & validate non-empty SQL statement
      Let booPass = ses_core__fnc_check_role_permission("WRITE", m_udtActiveDB.DbName, StrError)
      If booPass And (VBA.LenB(strCleanSql) = 0&) Then
           Let booPass = False
           Let StrError = sFn & ": Empty SQL BULK UPDATE query string."
      End If
 
-     ' 2. Validate SQL syntax, normalize whitespace & extract SET / WHERE clauses
      If booPass Then
           Let booPass = res_atom__fnc_validate_sql_syntax(strCleanSql, StrError, xsaUPDQ, UdtDirectives.xsaIsBulk)
      End If
@@ -23974,7 +23013,6 @@ Private Function upd_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 3. Lex CRUD context, tokenize & resolve TXsaActiveTable in RAM
      If booPass Then
           Let booPass = res_core__fnc_lexer_crud_statement(strCleanSql, xsaUPDQ, UdtDirectives, UdtCtx, StrError)
           If booPass Then Let booPass = res_asset__fnc_tokenize_sql(UdtCtx.CleanSql, m_vecTokensUpd, StrError)
@@ -23997,7 +23035,6 @@ Private Function upd_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 4. SkyGuard audit, Copy-on-Write TX snapshot, suspend UI filters/totals & execute bulk
      If booPass Then
           Set LstTargetTable = Excel.Application.Workbooks(udtTbl.WorkbookName).Worksheets(udtTbl.WorksheetName).ListObjects(udtTbl.PhysicalName)
           Let booPass = ResUtilFncValidateRangeSafety( _
@@ -24024,7 +23061,6 @@ Private Function upd_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 5. Validate post-update schema/PK/FK & propagate ON UPDATE RI rules if managed
      If booPass And udtTbl.IsRegistered Then
           Let vecPostMat = res_util__fnc_range_to_matrix_2d(LstTargetTable.Range, StrError)
           If (VBA.LenB(StrError) = 0&) And VBA.IsArray(vecPostMat) Then
@@ -24033,7 +23069,6 @@ Private Function upd_core__fnc_main_bulkwork( _
           End If
      End If
 
-     ' 6. Sync resolved ListObject metadata and status telemetry
      If booPass Then
           Let pStrQueryLO = res_atom__fnc_get_table_name_lo_by_lo(LstTargetTable)
           Let pStrTableName = udtTbl.LogicalName
@@ -24043,7 +23078,7 @@ Private Function upd_core__fnc_main_bulkwork( _
           Let m_strResponseMsg = StrError
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           If booAutoFilter Then Call ResUtilFncRestoreAutofilter(LstTargetTable.Range, colFilterState, StrError)
           If booTotals Then Call ResUtilFncRestoreTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
@@ -24055,7 +23090,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_core__fnc_main_bulkwork = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set LstTargetTable = Nothing
      Set rngSafeWrite = Nothing
      Set colFilterState = Nothing
@@ -24067,12 +23101,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_core__fnc_main( _
      ByVal StrQuery As String, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_core__fnc_main"
      Dim udtTxSpec As TXsaTxTargetSpec
      Dim UdtCtx As TXsaCrudContext
@@ -24106,10 +23140,8 @@ Private Function upd_core__fnc_main( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let lngAffected = 0&
      Let m_booHasError = False
@@ -24117,12 +23149,10 @@ Private Function upd_core__fnc_main( _
      Let m_lngAffectedRowsUpd = 0&
      Erase m_vecTokensUpd
 
-     ' 1. Authorize WRITE permission, validate syntax & lex unified CRUD context
      Let booPass = ses_core__fnc_check_role_permission("WRITE", m_udtActiveDB.DbName, StrError)
      If booPass Then Let booPass = res_atom__fnc_validate_sql_syntax(StrQuery, StrError, xsaUPDQ)
      If booPass Then Let booPass = res_core__fnc_lexer_crud_statement(StrQuery, xsaUPDQ, UdtDirectives, UdtCtx, StrError)
 
-     ' 2. Tokenize SQL first (hydrates m_vecTableRefs in Free Mode), then resolve table, AI & clauses
      If booPass Then Let booPass = res_asset__fnc_tokenize_sql(UdtCtx.CleanSql, m_vecTokensUpd, StrError)
      If booPass Then
           If m_lngTableRefCount > 0& Then
@@ -24147,7 +23177,6 @@ Private Function upd_core__fnc_main( _
 
      If booPass Then Let booPass = upd_atom__fnc_parse_set_assignments(strSetClause, colTargetCols, colSetExprs, StrError)
 
-     ' 2.1 Modalidad A: Pre-resolve parenthesized (SELECT ...) / (WITH ...) subqueries in SET & WHERE
      If booPass And (VBA.LenB(strFromClause) = 0&) Then
           For k = 1& To colSetExprs.Count
                If booPass Then
@@ -24178,7 +23207,6 @@ Private Function upd_core__fnc_main( _
           Let booPass = res_atom__fnc_map_list_object_columns(LstTargetTable, colTargetCols, vecColMap, StrError)
      End If
 
-     ' 3. Handle empty table cleanly or evaluate SET/FROM/WHERE in RAM matrix
      If booPass And (udtTbl.RowCount = 0&) Then
           Let m_lngAffectedRowsUpd = 0&
           Let pStrQueryLO = res_atom__fnc_get_table_name_lo_by_lo(LstTargetTable)
@@ -24195,12 +23223,10 @@ Private Function upd_core__fnc_main( _
 
           If booPass Then
                If VBA.LenB(strFromClause) > 0& Then
-                    ' 3.1 Modalidad B: Relational UPDATE ... FROM / JOIN / CTE
                     Let booPass = upd_asset__fnc_apply_from_join_updates( _
                          vecWorkMat, udtTbl.LogicalName, strTableAlias, strFromClause, StrWhereClause, _
                          UdtCtx.CteHeader, vecColMap, colSetExprs, lngAffected, StrError)
                Else
-                    ' 3.2 Standard & Modalidad A: Direct matrix evaluation
                     Let vecEvalHdrs = upd_util__fnc_build_eval_headers(vecWorkMat, strTableAlias, StrError)
                     Let booPass = (VBA.LenB(StrError) = 0&)
                     If booPass Then
@@ -24210,13 +23236,11 @@ Private Function upd_core__fnc_main( _
                End If
           End If
 
-          ' 4. Validate post-update schema/PK/FK & propagate ON UPDATE RI rules
           If booPass And (lngAffected > 0&) And udtTbl.IsRegistered Then
                Let booPass = dbms_core__fnc_validate_schema_and_ri(udtTbl, vecWorkMat, xsaUPDQ, StrError)
                If booPass Then Let booPass = dbms_core__fnc_propagate_ri_cascade(udtTbl, vecOldSnapshot, vecWorkMat, "UPDATE", StrError)
           End If
 
-          ' 5. Request Agnostic TX snapshot, suspend UI filters/totals, commit DML & restore
           If booPass And (lngAffected > 0&) Then
                Let lngTotalRows = UBound(vecWorkMat, 1&) - 1&
                Let lngTotalCols = UBound(vecWorkMat, 2&)
@@ -24267,7 +23291,7 @@ Private Function upd_core__fnc_main( _
           Let m_strResponseMsg = StrError
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           If booAutoFilter Then Call ResUtilFncRestoreAutofilter(LstTargetTable.Range, colFilterState, StrError)
           If booTotals Then Call ResUtilFncRestoreTotalsRow(LstTargetTable.Range, colTotalsState, StrError)
@@ -24279,7 +23303,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_core__fnc_main = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set LstTargetTable = Nothing
      Set rngSafeWrite = Nothing
      Set colTargetCols = Nothing
@@ -24301,36 +23324,32 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function upd_mtd__fnc_xsa( _
      ByVal StrQuery As String, _
      ByRef VecBulkDataMatrix As Variant, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "upd_mtd__fnc_xsa"
      Dim strSingleQuery As String
      Dim strTrimWhere As String
      Dim booUseBulkWorker As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let m_EnTypeCrud = xsaUPDQ
      Let booPass = True
      Let booUseBulkWorker = False
      Let StrErrorMsg = VBA.vbNullString
      Let strSingleQuery = VBA.Trim$(StrQuery)
 
-     ' 1. Validate non-empty single statement
      If VBA.LenB(strSingleQuery) = 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ": Empty SQL UPDATE statement."
      End If
 
-     ' 2. Route to bulk worker (matrix payload or global Gandalf WHERE *) vs normal worker
      If booPass Then
           If UdtDirectives.xsaIsBulk Then
                Let strTrimWhere = VBA.Trim$(upd_atom__fnc_bulkwork_extract_update_where(strSingleQuery))
@@ -24348,7 +23367,7 @@ Private Function upd_mtd__fnc_xsa( _
           Let StrErrorMsg = sFn & ": " & VBA.vbNewLine & StrErrorMsg
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ", Critical Error: " & VBA.Err.Description
@@ -24356,18 +23375,22 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let upd_mtd__fnc_xsa = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strSingleQuery = VBA.vbNullString
      Let strTrimWhere = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+'-------------------------------------------------------------------------------
+' SECTION 1. COMPONENT 4. DELETE - RESOURCES
+'-------------------------------------------------------------------------------
+
 Private Function del_util__fnc_build_eval_headers( _
      ByRef vecWorkMat As Variant, _
      ByVal StrAlias As String, _
      ByRef StrError As String) As Variant
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "del_util__fnc_build_eval_headers"
      Dim vecHdrs() As Variant
      Dim strCleanAlias As String
@@ -24375,10 +23398,8 @@ Private Function del_util__fnc_build_eval_headers( _
      Dim lngCols As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let lngCols = UBound(vecWorkMat, 2)
      Let strCleanAlias = res_util__fnc_unquote_sql_identifier(VBA.Trim$(StrAlias), StrError)
      ReDim vecHdrs(1 To lngCols)
@@ -24394,15 +23415,15 @@ Private Function del_util__fnc_build_eval_headers( _
 
      Let del_util__fnc_build_eval_headers = vecHdrs
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Erase vecHdrs
      Let strCleanAlias = VBA.vbNullString
      Let strRawHdr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function del_asset__fnc_partition_deleted_rows( _
      ByRef vecSrcMat As Variant, _
      ByRef vecEvalHeaders As Variant, _
@@ -24412,7 +23433,6 @@ Private Function del_asset__fnc_partition_deleted_rows( _
      ByRef lngOutAffected As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "del_asset__fnc_partition_deleted_rows"
      Dim colKeepIdx As VBA.Collection
      Dim colDelIdx As VBA.Collection
@@ -24425,10 +23445,8 @@ Private Function del_asset__fnc_partition_deleted_rows( _
      Dim r As Long
      Dim c As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colKeepIdx = New VBA.Collection
      Set colDelIdx = New VBA.Collection
      Let lngRows = UBound(vecSrcMat, 1)
@@ -24486,29 +23504,26 @@ Private Function del_asset__fnc_partition_deleted_rows( _
 
      Let del_asset__fnc_partition_deleted_rows = booPass
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
+EH:
      Set colKeepIdx = Nothing
      Set colDelIdx = Nothing
      Erase vecRowSlice
 
-     ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function del_atom__fnc_validate_prefix( _
      ByVal strCleanSql As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "del_atom__fnc_validate_prefix"
      Dim lngDelPos As Long
      Dim lngFromPos As Long
      Dim booValid As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let booValid = False
      Let lngDelPos = res_util__fnc_find_keyword_top_level(strCleanSql, "DELETE", 1&, StrError)
      If lngDelPos = 1& Then
@@ -24524,11 +23539,11 @@ Private Function del_atom__fnc_validate_prefix( _
 
      Let del_atom__fnc_validate_prefix = booValid
 
-EH:  ' CLEANUP ZONE ---------------------------------------------
-     ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function del_atom__fnc_parse_delete_clauses( _
      ByVal strCleanSql As String, _
      ByRef strOutTable As String, _
@@ -24537,7 +23552,6 @@ Private Function del_atom__fnc_parse_delete_clauses( _
      ByRef StrError As String, _
      Optional ByRef StrOutJoinChain As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "del_atom__fnc_parse_delete_clauses"
      Dim colTblParts As VBA.Collection
      Dim strWork As String
@@ -24548,10 +23562,8 @@ Private Function del_atom__fnc_parse_delete_clauses( _
      Dim lngJoinPos As Long
      Dim lngAsPos As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Set colTblParts = Nothing
      Let booPass = False
      Let strOutTable = VBA.vbNullString
@@ -24564,7 +23576,6 @@ Private Function del_atom__fnc_parse_delete_clauses( _
           Let strWork = VBA.Trim$(VBA.Left$(strWork, VBA.Len(strWork) - 1&))
      End If
 
-     ' 1. Validate DELETE prefix & locate FROM / WHERE boundaries
      Let booPass = del_atom__fnc_validate_prefix(strWork, StrError)
 
      If booPass Then
@@ -24583,7 +23594,6 @@ Private Function del_atom__fnc_parse_delete_clauses( _
           End If
      End If
 
-     ' 2. Split optional JOIN ... ON chain from primary target table & alias
      If booPass Then
           If VBA.LenB(strTargetSpec) = 0& Then
                Let booPass = False
@@ -24609,7 +23619,7 @@ Private Function del_atom__fnc_parse_delete_clauses( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ", Critical Error: " & VBA.Err.Description
@@ -24617,13 +23627,13 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let del_atom__fnc_parse_delete_clauses = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Set colTblParts = Nothing
      Let strWork = VBA.vbNullString
      Let strTargetSpec = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function del_asset__fnc_partition_join_deleted_rows( _
      ByRef vecSrcMat As Variant, _
      ByVal StrTargetTable As String, _
@@ -24636,7 +23646,6 @@ Private Function del_asset__fnc_partition_join_deleted_rows( _
      ByRef lngOutAffected As Long, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "del_asset__fnc_partition_join_deleted_rows"
      Dim dicDelRows As Variant
      Dim vecJoinedMat As Variant
@@ -24655,10 +23664,8 @@ Private Function del_asset__fnc_partition_join_deleted_rows( _
      Dim c As Long
      Dim r As Long
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let dicDelRows = Empty
      Let vecJoinedMat = Empty
      Set colKeepIdx = New VBA.Collection
@@ -24668,7 +23675,6 @@ Private Function del_asset__fnc_partition_join_deleted_rows( _
      Let lngOutAffected = 0&
      Let booPass = True
 
-     ' 1. Build virtual SELECT query combining target table + JOIN chain + WHERE
      If VBA.LenB(VBA.Trim$(strTableAlias)) > 0& Then
           Let strVirtualSql = "SELECT * FROM [" & StrTargetTable & "] AS [" & strTableAlias & "] " & VBA.Trim$(strJoinChain)
      Else
@@ -24679,10 +23685,8 @@ Private Function del_asset__fnc_partition_join_deleted_rows( _
           Let strVirtualSql = strVirtualSql & " WHERE " & VBA.Trim$(StrWhereClause)
      End If
 
-     ' 2. Execute virtual SELECT (materializes CTEs, evaluates JOINs & WHERE in RAM)
      Let booPass = upd_asset__fnc_exec_internal_select(strVirtualSql, StrCteHeader, vecJoinedMat, StrError)
 
-     ' 3. Deduplicate physical target rows matched by the JOIN result
      If booPass Then
           Let dicDelRows = res_util__fnc_create_native_dict(StrError)
           Let booPass = (VBA.LenB(StrError) = 0&)
@@ -24711,7 +23715,6 @@ Private Function del_asset__fnc_partition_join_deleted_rows( _
           Next jr
      End If
 
-     ' 4. Partition surviving rows vs deleted rows identically to standard DELETE
      If booPass Then
           For tr = 2& To lngRows
                If res_util__fnc_native_dict_exists(dicDelRows, VBA.CStr(tr), StrError) Then
@@ -24745,7 +23748,7 @@ Private Function del_asset__fnc_partition_join_deleted_rows( _
           Next r
      End If
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -24753,7 +23756,6 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
 
      Let del_asset__fnc_partition_join_deleted_rows = booPass
 
-     ' CLEANUP ZONE ---------------------------------------------
      Let dicDelRows = Empty
      Let vecJoinedMat = Empty
      Set colKeepIdx = Nothing
@@ -24763,12 +23765,12 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function del_core__fnc_main( _
      ByVal StrQuery As String, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "del_core__fnc_main"
      Dim udtTxSpec As TXsaTxTargetSpec
      Dim UdtCtx As TXsaCrudContext
@@ -24789,10 +23791,8 @@ Private Function del_core__fnc_main( _
      Dim booPass As Boolean
      Dim lngAffected As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let lngAffected = 0&
      Let m_booHasError = False
@@ -24800,12 +23800,10 @@ Private Function del_core__fnc_main( _
      Let m_lngAffectedRowsDel = 0&
      Erase m_vecTokensDel
 
-     ' 1. Authorize WRITE permission, validate syntax & lex unified CRUD context
      Let booPass = ses_core__fnc_check_role_permission("WRITE", m_udtActiveDB.DbName, StrError)
      If booPass Then Let booPass = res_atom__fnc_validate_sql_syntax(StrQuery, StrError, xsaDELQ)
      If booPass Then Let booPass = res_core__fnc_lexer_crud_statement(StrQuery, xsaDELQ, UdtDirectives, UdtCtx, StrError)
 
-     ' 2. Tokenize SQL first (hydrates m_vecTableRefs in Free Mode), then resolve table & clauses
      If booPass Then Let booPass = res_asset__fnc_tokenize_sql(UdtCtx.CleanSql, m_vecTokensDel, StrError)
      If booPass Then
           If m_lngTableRefCount > 0& Then
@@ -24823,7 +23821,6 @@ Private Function del_core__fnc_main( _
           End If
      End If
 
-     ' 2.1 Modalidad A: Pre-resolve parenthesized (SELECT ...) / (WITH ...) subqueries in WHERE
      If booPass And (VBA.LenB(strJoinChain) = 0&) And (VBA.LenB(StrWhereClause) > 0&) Then
           If VBA.InStr(1&, StrWhereClause, "(", vbBinaryCompare) > 0& Then
                Let booPass = upd_asset__fnc_resolve_subqueries(StrWhereClause, UdtCtx.CteHeader, True, StrError)
@@ -24834,7 +23831,6 @@ Private Function del_core__fnc_main( _
           Set lstTarget = Excel.Application.Workbooks(udtTbl.WorkbookName).Worksheets(udtTbl.WorksheetName).ListObjects(udtTbl.PhysicalName)
      End If
 
-     ' 3. Handle empty table cleanly or partition surviving vs deleted rows in RAM
      If booPass And (udtTbl.RowCount = 0&) Then
           Let m_lngAffectedRowsDel = 0&
           Let pStrQueryLO = res_atom__fnc_get_table_name_lo_by_lo(lstTarget)
@@ -24847,12 +23843,10 @@ Private Function del_core__fnc_main( _
 
           If booPass Then
                If VBA.LenB(strJoinChain) > 0& Then
-                    ' 3.1 Modalidad B: Relational DELETE FROM tbl JOIN ... [WHERE ...]
                     Let booPass = del_asset__fnc_partition_join_deleted_rows( _
                          udtTbl.DataMatrix, udtTbl.LogicalName, strTableAlias, strJoinChain, StrWhereClause, _
                          UdtCtx.CteHeader, vecRemaining, vecDeleted, lngAffected, StrError)
                Else
-                    ' 3.2 Standard & Modalidad A: Direct matrix partition
                     Let vecEvalHdrs = del_util__fnc_build_eval_headers(udtTbl.DataMatrix, strTableAlias, StrError)
                     Let booPass = (VBA.LenB(StrError) = 0&)
                     If booPass Then
@@ -24862,12 +23856,10 @@ Private Function del_core__fnc_main( _
                End If
           End If
 
-          ' 4. Enforce ON DELETE referential integrity rules (RESTRICT / CASCADE / SET NULL)
           If booPass And (lngAffected > 0&) And udtTbl.IsRegistered Then
                Let booPass = dbms_core__fnc_propagate_ri_cascade(udtTbl, vecDeleted, Empty, "DELETE", StrError)
           End If
 
-          ' 5. Request Agnostic TX snapshot, suspend UI filters/totals, commit remaining & restore
           If booPass And (lngAffected > 0&) Then
                If udtTbl.IsRegistered Then
                     Let udtTxSpec = tra_atom__fnc_tx_spec_from_dbms(udtTbl, StrError)
@@ -24899,7 +23891,7 @@ Private Function del_core__fnc_main( _
           Let m_strResponseMsg = StrError
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           If booAutoFilter Then Call ResUtilFncRestoreAutofilter(lstTarget.Range, colFilterState, StrError)
           If booTotals Then Call ResUtilFncRestoreTotalsRow(lstTarget.Range, colTotalsState, StrError)
@@ -24910,7 +23902,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let del_core__fnc_main = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lstTarget = Nothing
      Set rngSafeWrite = Nothing
      Set colFilterState = Nothing
@@ -24924,32 +23915,28 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function del_mtd__fnc_xsa( _
      ByVal StrQuery As String, _
      ByRef UdtDirectives As TXsaDirectives, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "del_mtd__fnc_xsa"
      Dim strSingleQuery As String
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let m_EnTypeCrud = xsaDELQ
      Let booPass = True
      Let StrErrorMsg = VBA.vbNullString
      Let strSingleQuery = VBA.Trim$(StrQuery)
 
-     ' 1. Validate non-empty single statement
      If VBA.LenB(strSingleQuery) = 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ": Empty SQL DELETE statement."
      End If
 
-     ' 2. Route to DELETE core worker using centralized UdtDirectives
      If booPass Then
           Let booPass = del_core__fnc_main(strSingleQuery, UdtDirectives, StrErrorMsg)
      End If
@@ -24958,7 +23945,7 @@ Private Function del_mtd__fnc_xsa( _
           Let StrErrorMsg = sFn & ": " & VBA.vbNewLine & StrErrorMsg
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ", Critical Error: " & VBA.Err.Description
@@ -24966,11 +23953,14 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let del_mtd__fnc_xsa = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strSingleQuery = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' ------------------------------------------------------------------------------
+' CRUD SINGLE POINT
+' ------------------------------------------------------------------------------
 Private Function crud_util__fnc_validate_bulk_slot( _
      ByRef VecBulkDataMatrix As Variant, _
      ByVal LngSlotOffset As Long, _
@@ -24979,7 +23969,6 @@ Private Function crud_util__fnc_validate_bulk_slot( _
      ByRef VarOutSlot As Variant, _
      ByRef StrErrorMsg As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "crud_util__fnc_validate_bulk_slot"
      Dim varCandidate As Variant
      Dim strMsg As String
@@ -24990,10 +23979,8 @@ Private Function crud_util__fnc_validate_bulk_slot( _
      Dim lngSlotCols As Long
      Dim lngActualIdx As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let VarOutSlot = Empty
      Let StrErrorMsg = VBA.vbNullString
      Let strMsg = VBA.vbNullString
@@ -25004,7 +23991,6 @@ Private Function crud_util__fnc_validate_bulk_slot( _
      Let lngSlotCols = 0&
      Let lngActualIdx = 0&
 
-     ' 1. Handle Empty payload (valid exclusively for Gandalf scalar mode in UPDATE BULK)
      If VBA.IsEmpty(VecBulkDataMatrix) Then
           If EnBlockOp = xsaUPDQ Then
                Let VarOutSlot = Empty
@@ -25013,37 +23999,30 @@ Private Function crud_util__fnc_validate_bulk_slot( _
                Let strMsg = "BULK INSERT directive requires a valid data matrix in BulkDataMatrix."
           End If
 
-     ' 2. Validate allocated array container via DRY array utilities
      ElseIf Not VBA.IsArray(VecBulkDataMatrix) Then
           Let strMsg = "BULK directive requires a valid array or matrix in BulkDataMatrix."
      Else
           Let lngContainerCols = res_util__fnc_array_get_cols(VecBulkDataMatrix)
           Let lngContainerRows = res_util__fnc_array_get_rows(VecBulkDataMatrix)
 
-          ' 2.1 Guard against unallocated dynamic array (cols = 0 or rows = 0)
           If (lngContainerCols = 0&) Or (lngContainerRows <= 0&) Then
                Let strMsg = "BulkDataMatrix array is unallocated or empty."
 
-          ' 2.2 Direct 2D matrix shortcut when batch contains exactly 1 BULK statement
           ElseIf (lngContainerCols > 0&) And (lngTotalBulkStmts = 1&) And (LngSlotOffset = 0&) Then
                Let VarOutSlot = VecBulkDataMatrix
                Let booPass = True
 
-          ' 2.3 Reject 2D matrix when multiple BULK statements require a 1D container
           ElseIf lngContainerCols > 0& Then
                Let strMsg = "BulkDataMatrix must be a 1D array container when executing multiple BULK statements."
 
-          ' 2.4 Standard 1D container (lngContainerCols = -1): inspect slot or 1D shortcut
           ElseIf lngContainerCols = -1& Then
                Let lngActualIdx = LBound(VecBulkDataMatrix) + LngSlotOffset
 
-               ' 2.4.1 Check if single-query direct 1D row vector shortcut applies (UPD _allrow only)
                If (lngTotalBulkStmts = 1&) And (LngSlotOffset = 0&) And (EnBlockOp = xsaUPDQ) And _
                   (Not VBA.IsArray(VecBulkDataMatrix(lngActualIdx))) Then
                     Let VarOutSlot = VecBulkDataMatrix
                     Let booPass = True
 
-               ' 2.4.2 Validate positional slot bounds inside 1D container
                ElseIf LngSlotOffset >= lngContainerRows Then
                     Let strMsg = "Missing BULK data matrix for statement slot #" & VBA.CStr(LngSlotOffset + 1&) & "."
                Else
@@ -25055,7 +24034,6 @@ Private Function crud_util__fnc_validate_bulk_slot( _
                          Let lngSlotCols = res_util__fnc_array_get_cols(varCandidate)
                          Let lngSlotRows = res_util__fnc_array_get_rows(varCandidate)
 
-                         ' 2.4.3 Validate inner matrix/vector dimensions (2D standard or 1D UPD _allrow)
                          If (lngSlotCols > 0&) And (lngSlotRows > 0&) Then
                               Let VarOutSlot = varCandidate
                               Let booPass = True
@@ -25074,7 +24052,7 @@ Private Function crud_util__fnc_validate_bulk_slot( _
           Let StrErrorMsg = sFn & ": " & VBA.vbNewLine & strMsg
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrErrorMsg = sFn & ", Critical Error: " & VBA.Err.Description
@@ -25082,17 +24060,16 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let crud_util__fnc_validate_bulk_slot = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let varCandidate = Empty
      Let strMsg = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function crud_atom__fnc_detect_sql_verb( _
      ByVal StrSingleSql As String, _
      ByRef StrError As String) As En_XSA_CRUD
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "crud_atom__fnc_detect_sql_verb"
      Dim strNorm As String
      Dim strBody As String
@@ -25104,7 +24081,6 @@ Private Function crud_atom__fnc_detect_sql_verb( _
      Dim lngSplitPos As Long
      Dim enDetected As En_XSA_CRUD
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let enDetected = 0&
@@ -25143,7 +24119,7 @@ Private Function crud_atom__fnc_detect_sql_verb( _
           End If
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let enDetected = 0&
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -25157,13 +24133,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function crud_mtd__fnc_xsa( _
      ByVal StrQuery As String, _
      Optional ByRef VecBulkDataMatrix As Variant = Empty, _
      Optional ByVal EnRecordsetType As En_XSA_SELECT_TYPE = xsaAsObject, _
      Optional ByVal EnExpectedOp As En_XSA_CRUD = 0&) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "crud_mtd__fnc_xsa"
      Dim UdtDirectives As TXsaDirectives
      Dim vecBlocks() As String
@@ -25185,10 +24161,8 @@ Private Function crud_mtd__fnc_xsa( _
      Dim lngUb As Long
      Dim lngIdx As Long
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booGlobalSuccess = True
      Let booPrevThisWbk = m_booThisWorkBook
@@ -25198,12 +24172,10 @@ Private Function crud_mtd__fnc_xsa( _
      Let lngBulkSlotOffset = 0&
      Let lngTotalBulkStmts = 0&
 
-     ' 1. Reset full CRUD state, set active recordset type & sync session cipher key
      Call rst_mtd__resetcrud_xsa(xsaResetALL)
      Let pEnSelectType = EnRecordsetType
      Call xsa_session__prc_set_cipherKey(m_strCipherKey)
 
-     ' 2. Validate non-empty SQL batch & split top-level statements by semicolon
      If VBA.LenB(strRawBatch) = 0& Then
           Let booPass = False
           Let strErr = sFn & ": Empty SQL query string."
@@ -25215,7 +24187,6 @@ Private Function crud_mtd__fnc_xsa( _
           Call xsa_core__prc_properties_setting(-1&, StrQuery, strErr, True, False)
      End If
 
-     ' 3. Pre-scan batch to count matrix-backed BULK statements (enables 1-query 2D/1D shortcut)
      If booPass Then
           Let lngLb = LBound(vecBlocks)
           Let lngUb = UBound(vecBlocks)
@@ -25232,7 +24203,6 @@ Private Function crud_mtd__fnc_xsa( _
                Let strErr = VBA.vbNullString
           Next lngIdx
 
-          ' 3.1 Verify no excess matrices were passed when 1D multi-slot container is used
           If (Not VBA.IsEmpty(VecBulkDataMatrix)) And VBA.IsArray(VecBulkDataMatrix) Then
                Let lngContainerCols = res_util__fnc_array_get_cols(VecBulkDataMatrix)
                Let lngContainerRows = res_util__fnc_array_get_rows(VecBulkDataMatrix)
@@ -25244,7 +24214,6 @@ Private Function crud_mtd__fnc_xsa( _
           End If
      End If
 
-     ' 4. Iterate statements, lex directives once, enforce facade contract, govern perimeter & dispatch
      If booPass Then
           For lngIdx = lngLb To lngUb
                Let strStmtRaw = VBA.Trim$(VBA.CStr(vecBlocks(lngIdx)))
@@ -25254,12 +24223,10 @@ Private Function crud_mtd__fnc_xsa( _
                     Let pStrQueryLO = VBA.vbNullString
                     Let pStrTableName = VBA.vbNullString
 
-                    ' 4.1 Strip SQL comments & skip comment-only blocks
                     Let strStmtClean = VBA.Trim$(res_util__fnc_strip_sql_comments(strStmtRaw, strErr))
                     Let booStmtOk = (VBA.LenB(strErr) = 0&)
 
                     If booStmtOk And (VBA.LenB(strStmtClean) > 0&) Then
-                         ' 4.2 Classify primary SQL verb (CTE-aware)
                          Let enDetectedOp = crud_atom__fnc_detect_sql_verb(strStmtClean, strErr)
                          If (VBA.LenB(strErr) > 0&) Or (enDetectedOp = 0&) Then
                               Let booStmtOk = False
@@ -25267,18 +24234,15 @@ Private Function crud_mtd__fnc_xsa( _
                                    Let strErr = sFn & ": Unrecognized SQL statement verb."
                               End If
 
-                         ' 4.3 Enforce homogeneous contract for single-verb facades vs permissive XSACRUD
                          ElseIf (EnExpectedOp <> 0&) And (enDetectedOp <> EnExpectedOp) Then
                               Let booStmtOk = False
                               Let strErr = sFn & ": SQL operation mismatch for invoked method."
                          End If
 
-                         ' 4.4 Execute unified XSA directive lexer once & strip directives for all 4 Horsemen
                          If booStmtOk Then
                               Let booStmtOk = res_atom__fnc_lexer_xsa_directives(strStmtClean, UdtDirectives, strErr, False)
                          End If
 
-                         ' 4.5 Validate & extract BULK matrix/vector slice when xsaIsBulk is active
                          If booStmtOk And UdtDirectives.xsaIsBulk Then
                               If (enDetectedOp = xsaSETQ) Or (enDetectedOp = xsaUPDQ) Then
                                    If Not UdtDirectives.xsaNoMatrix Then
@@ -25293,7 +24257,6 @@ Private Function crud_mtd__fnc_xsa( _
                               End If
                          End If
 
-                         ' 4.6 Elevate m_booThisWorkBook strictly for this statement & dispatch to Horseman
                          If booStmtOk Then
                               If m_udtActiveDB.HasActiveDB Or UdtDirectives.xsaOwnAppTable Then
                                    Let m_booThisWorkBook = True
@@ -25315,7 +24278,6 @@ Private Function crud_mtd__fnc_xsa( _
                               Let m_booThisWorkBook = booPrevThisWbk
                          End If
 
-                         ' 4.7 Consolidate statement health & log per-query telemetry
                          If Not booStmtOk Then
                               If booGlobalSuccess Then Let booGlobalSuccess = False
                          End If
@@ -25326,14 +24288,13 @@ Private Function crud_mtd__fnc_xsa( _
                End If
           Next lngIdx
 
-          ' 5. Consolidate global batch telemetry in O(1)
           Call xsa_core__prc_properties(pLngQueriesCount, pLngCountSuccess)
           Let m_booHasError = (pLngCountFails > 0&)
      End If
 
      Let booPass = booPass And booGlobalSuccess
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Let m_booThisWorkBook = booPrevThisWbk
      If VBA.Err.Number <> 0& Then
           Let booPass = False
@@ -25344,7 +24305,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let crud_mtd__fnc_xsa = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Erase vecBlocks
      Let varSingleBulkPayload = Empty
      Let strRawBatch = VBA.vbNullString
@@ -25354,9 +24314,12 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+' ==============================================================================
+' SESSIONS
+' ==============================================================================
 Private Sub ses_core__prc_init_implicit_session()
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_core__prc_init_implicit_session"
      Dim WbkHost As Excel.Workbook
      Dim strRandSuffix As String
@@ -25364,10 +24327,8 @@ Private Sub ses_core__prc_init_implicit_session()
      Dim strMachine As String
      Dim strErr As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let strErr = VBA.vbNullString
      Let strRandSuffix = cry_atom__fnc_random_word(6&, strErr)
      If VBA.LenB(strRandSuffix) = 0& Then Let strRandSuffix = "HOST00"
@@ -25378,7 +24339,6 @@ Private Sub ses_core__prc_init_implicit_session()
      Let strMachine = VBA.Trim$(VBA.Environ$("COMPUTERNAME"))
      If VBA.LenB(strMachine) = 0& Then Let strMachine = "LOCALHOST"
 
-     ' 1. Resolve target host workbook for SkyGuard Level 0 check
      If m_booThisWorkBook Then
           Set WbkHost = ThisWorkbook
      ElseIf Not (Excel.Application.ActiveWorkbook Is Nothing) Then
@@ -25387,7 +24347,6 @@ Private Sub ses_core__prc_init_implicit_session()
           Set WbkHost = Application.ThisWorkbook
      End If
 
-     ' 2. Hydrate implicit host session UDT in RAM (no forced encryption)
      With m_udtSession
           Let .SessionToken = "SES-" & VBA.Format$(VBA.Now, "yyyymmddhhnnss") & "-" & strRandSuffix
           Let .IsAuthenticated = False
@@ -25403,31 +24362,28 @@ Private Sub ses_core__prc_init_implicit_session()
           Let .LastPingAt = .StartedAt
           Let .TimeoutMinutes = 60&
 
-          ' [SLOT: SKYGUARD_LEVEL0_BOOK] - Audit host workbook permissions at startup
           Let .IsHostWritable = ResUtilFncValidateBookSafety(WbkHost, True, True, m_booThisWorkBook, strErr)
      End With
 
-     ' 3. Ensure active DB state starts clean in Free Mode (no forced cipher key)
      Let m_udtActiveDB.HasActiveDB = False
      Let m_udtActiveDB.DbName = VBA.vbNullString
      Let m_udtActiveDB.ActiveTablesCount = 0&
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      Set WbkHost = Nothing
      Let strRandSuffix = VBA.vbNullString
      Let strUser = VBA.vbNullString
      Let strMachine = VBA.vbNullString
      Let strErr = VBA.vbNullString
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Sub ses_core__prc_purge_expired_sessions( _
      ByRef WbkHost As Excel.Workbook, _
      ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_core__prc_purge_expired_sessions"
      Dim Ws As Excel.Worksheet
      Dim lo As Excel.ListObject
@@ -25447,15 +24403,12 @@ Private Sub ses_core__prc_purge_expired_sessions( _
      Dim c As Long
      Dim booFoundTable As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booFoundTable = False
      Let dblNow = VBA.Now
      Let dblTtlMinutes = IIf(m_udtSession.TimeoutMinutes > 0&, CDbl(m_udtSession.TimeoutMinutes), 60#)
 
-     ' 1. Locate tbl_xsa_ses inside WbkHost without changing ActiveWorkbook
      If Not (WbkHost Is Nothing) Then
           For Each Ws In WbkHost.Worksheets
                If Not booFoundTable Then
@@ -25469,7 +24422,6 @@ Private Sub ses_core__prc_purge_expired_sessions( _
           Next Ws
      End If
 
-     ' 2. Read tbl_xsa_ses in a single COM-Edge call if data rows exist
      If booFoundTable And Not (lstSes Is Nothing) Then
           If Not (lstSes.DataBodyRange Is Nothing) Then
                Let vecSrcMat = res_util__fnc_range_to_matrix_2d(lstSes.Range, StrError)
@@ -25479,7 +24431,6 @@ Private Sub ses_core__prc_purge_expired_sessions( _
                     Let lngCols = UBound(vecSrcMat, 2&)
                     Set colKeepRows = New VBA.Collection
 
-                    ' 3. Filter active non-expired sessions in RAM (Cols: 6=started, 7=last_ping, 8=status)
                     For r = 2& To lngRows
                          Let strStatus = VBA.UCase$(VBA.Trim$(VBA.CStr(vecSrcMat(r, 8&))))
                          If VBA.IsNumeric(vecSrcMat(r, 7&)) Then
@@ -25494,7 +24445,6 @@ Private Sub ses_core__prc_purge_expired_sessions( _
                          End If
                     Next r
 
-                    ' 4. Commit compacted matrix in a single COM write only if rows were purged
                     If colKeepRows.Count < (lngRows - 1&) Then
                          ReDim vecCleanMat(1 To colKeepRows.Count + 1&, 1 To lngCols)
                          For c = 1& To lngCols
@@ -25514,7 +24464,7 @@ Private Sub ses_core__prc_purge_expired_sessions( _
           End If
      End If
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      Set lo = Nothing
      Set Ws = Nothing
      Set lstSes = Nothing
@@ -25522,32 +24472,28 @@ EH:  ' CLEANUP ZONE ------------------------------------------------
      Let vecSrcMat = Empty
      Erase vecCleanMat
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function ses_core__fnc_check_role_permission( _
      ByVal StrActionType As String, _
      ByVal StrTargetDB As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_core__fnc_check_role_permission"
      Dim strRole As String
      Dim strAction As String
      Dim booAllowed As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booAllowed = False
      Let strRole = VBA.UCase$(VBA.Trim$(m_udtSession.RoleLevel))
      Let strAction = VBA.UCase$(VBA.Trim$(StrActionType))
 
      If VBA.LenB(strRole) = 0& Then Let strRole = "SYSADMIN"
 
-     ' 1. Evaluate Role-Based Access Control (RBAC) matrix
      Select Case strRole
           Case "SYSADMIN"
                Let booAllowed = True
@@ -25575,14 +24521,13 @@ Private Function ses_core__fnc_check_role_permission( _
                Let booAllowed = False
      End Select
 
-     ' 2. Populate descriptive silent error if permission is denied
      If Not booAllowed Then
           Let StrError = sFn & ": Access denied for role '" & strRole & _
                "' on action '" & strAction & "'" & _
                IIf(VBA.LenB(StrTargetDB) > 0&, " (DB: '" & StrTargetDB & "').", ".")
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booAllowed = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -25590,15 +24535,14 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let ses_core__fnc_check_role_permission = booAllowed
 
-     ' CLEANUP ZONE ------------------------------------------------
      Let strRole = VBA.vbNullString
      Let strAction = VBA.vbNullString
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Sub ses_atom__prc_sync_session_ping(ByRef StrError As String)
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_atom__prc_sync_session_ping"
      Dim Ws As Excel.Worksheet
      Dim lo As Excel.ListObject
@@ -25611,16 +24555,13 @@ Private Sub ses_atom__prc_sync_session_ping(ByRef StrError As String)
      Dim booFoundTable As Boolean
      Dim booFoundRow As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booFoundTable = False
      Let booFoundRow = False
      Let dblNow = VBA.Now
      Let m_udtSession.LastPingAt = dblNow
 
-     ' 1. Locate tbl_xsa_ses inside ThisWorkbook (internal DBMS scope only)
      For Each Ws In ThisWorkbook.Worksheets
           If Not booFoundTable Then
                For Each lo In Ws.ListObjects
@@ -25632,7 +24573,6 @@ Private Sub ses_atom__prc_sync_session_ping(ByRef StrError As String)
           End If
      Next Ws
 
-     ' 2. Upsert session row in tbl_xsa_ses if catalog exists
      If booFoundTable And Not (lstSes Is Nothing) Then
           If Not (lstSes.DataBodyRange Is Nothing) Then
                Let vecMat = res_util__fnc_range_to_matrix_2d(lstSes.Range, StrError)
@@ -25660,7 +24600,6 @@ Private Sub ses_atom__prc_sync_session_ping(ByRef StrError As String)
                End If
           End If
 
-          ' 3. Append new session row if SessionToken was not yet registered
           If (VBA.LenB(StrError) = 0&) And (Not booFoundRow) Then
                Let vecNewRow(1&, 1&) = m_udtSession.SessionToken
                Let vecNewRow(1&, 2&) = m_udtSession.UserName
@@ -25675,23 +24614,22 @@ Private Sub ses_atom__prc_sync_session_ping(ByRef StrError As String)
           End If
      End If
 
-EH:  ' CLEANUP ZONE ------------------------------------------------
+EH:
      Set lo = Nothing
      Set Ws = Nothing
      Set lstSes = Nothing
      Let vecMat = Empty
      Erase vecNewRow
 
-     ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Sub
+
 Private Function ses_mtd__fnc_open_session( _
      ByVal StrUserName As String, _
      ByVal StrCredentials As String, _
      ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_mtd__fnc_open_session"
      Dim Ws As Excel.Worksheet
      Dim lo As Excel.ListObject
@@ -25708,10 +24646,8 @@ Private Function ses_mtd__fnc_open_session( _
      Dim booCredValid As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booFoundTable = False
      Let booFoundUser = False
@@ -25723,13 +24659,11 @@ Private Function ses_mtd__fnc_open_session( _
           Let StrError = sFn & ": User name cannot be empty."
      End If
 
-     ' 1. Purge expired sessions first (Self-Healing TTL)
      If booPass Then
           Call ses_core__prc_purge_expired_sessions(ThisWorkbook, StrError)
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-     ' 2. Locate tbl_xsa_usr inside ThisWorkbook
      If booPass Then
           For Each Ws In ThisWorkbook.Worksheets
                If Not booFoundTable Then
@@ -25748,7 +24682,6 @@ Private Function ses_mtd__fnc_open_session( _
           End If
      End If
 
-     ' 3. Read tbl_xsa_usr in RAM and validate credentials
      If booPass Then
           If Not (lstUsr.DataBodyRange Is Nothing) Then
                Let vecMat = res_util__fnc_range_to_matrix_2d(lstUsr.Range, StrError)
@@ -25791,7 +24724,6 @@ Private Function ses_mtd__fnc_open_session( _
           End If
      End If
 
-     ' 4. Hydrate authenticated session in RAM and sync heartbeat to tbl_xsa_ses
      If booPass Then
           With m_udtSession
                Let .IsAuthenticated = True
@@ -25811,7 +24743,7 @@ Private Function ses_mtd__fnc_open_session( _
           If VBA.LenB(StrError) > 0& Then Let booPass = False
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -25819,7 +24751,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let ses_mtd__fnc_open_session = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lo = Nothing
      Set Ws = Nothing
      Set lstUsr = Nothing
@@ -25831,9 +24762,9 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function ses_mtd__fnc_close_session(ByRef StrError As String) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_mtd__fnc_close_session"
      Dim Ws As Excel.Worksheet
      Dim lo As Excel.ListObject
@@ -25849,14 +24780,11 @@ Private Function ses_mtd__fnc_close_session(ByRef StrError As String) As Boolean
      Dim booFoundTable As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booFoundTable = False
 
-     ' 1. Locate tbl_xsa_ses inside ThisWorkbook to remove active session lock
      If VBA.LenB(m_udtSession.SessionToken) > 0& Then
           For Each Ws In ThisWorkbook.Worksheets
                If Not booFoundTable Then
@@ -25870,7 +24798,6 @@ Private Function ses_mtd__fnc_close_session(ByRef StrError As String) As Boolean
           Next Ws
      End If
 
-     ' 2. Filter out current SessionToken row in RAM and commit single COM write
      If booFoundTable And Not (lstSes Is Nothing) Then
           If Not (lstSes.DataBodyRange Is Nothing) Then
                Let vecSrcMat = res_util__fnc_range_to_matrix_2d(lstSes.Range, StrError)
@@ -25906,7 +24833,6 @@ Private Function ses_mtd__fnc_close_session(ByRef StrError As String) As Boolean
           End If
      End If
 
-     ' 3. Purge in-memory active DB cache and reinitialize implicit host session
      If booPass Then
           With m_udtActiveDB
                Let .HasActiveDB = False
@@ -25926,7 +24852,7 @@ Private Function ses_mtd__fnc_close_session(ByRef StrError As String) As Boolean
           Call ses_core__prc_init_implicit_session
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -25934,7 +24860,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let ses_mtd__fnc_close_session = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lo = Nothing
      Set Ws = Nothing
      Set lstSes = Nothing
@@ -25944,6 +24869,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
 Private Function ses_mtd__fnc_register_user( _
      ByVal StrUserName As String, _
      ByVal StrCredentials As String, _
@@ -25951,7 +24877,6 @@ Private Function ses_mtd__fnc_register_user( _
      Optional ByVal StrAllowedDBs As String = "*", _
      Optional ByRef StrError As String = vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "ses_mtd__fnc_register_user"
      Dim Ws As Excel.Worksheet
      Dim lo As Excel.ListObject
@@ -25962,30 +24887,26 @@ Private Function ses_mtd__fnc_register_user( _
      Dim strCleanRole As String
      Dim strCleanDBs As String
      Dim lngRows As Long
-     Dim lngMaxId As Long
+     Dim LngMaxId As Long
      Dim lngCurId As Long
      Dim r As Long
      Dim booFoundTable As Boolean
      Dim booDuplicate As Boolean
      Dim booPass As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
      Let booFoundTable = False
      Let booDuplicate = False
-     Let lngMaxId = 0&
+     Let LngMaxId = 0&
      Let strCleanUser = VBA.Trim$(StrUserName)
      Let strCleanRole = VBA.UCase$(VBA.Trim$(StrRoleLevel))
      Let strCleanDBs = VBA.Trim$(StrAllowedDBs)
      If VBA.LenB(strCleanDBs) = 0& Then Let strCleanDBs = "*"
 
-     ' 1. Authorize current session privilege (SYSADMIN required)
      Let booPass = ses_core__fnc_check_role_permission("ADMIN_SESSION", VBA.vbNullString, StrError)
 
-     ' 2. Validate user name and role level
      If booPass Then
           If VBA.LenB(strCleanUser) = 0& Then
                Let booPass = False
@@ -26001,7 +24922,6 @@ Private Function ses_mtd__fnc_register_user( _
           End If
      End If
 
-     ' 3. Locate tbl_xsa_usr inside ThisWorkbook
      If booPass Then
           For Each Ws In ThisWorkbook.Worksheets
                If Not booFoundTable Then
@@ -26020,7 +24940,6 @@ Private Function ses_mtd__fnc_register_user( _
           End If
      End If
 
-     ' 4. Enforce unique user_name and compute next AI user_id in RAM
      If booPass Then
           If Not (lstUsr.DataBodyRange Is Nothing) Then
                Let vecMat = res_util__fnc_range_to_matrix_2d(lstUsr.Range, StrError)
@@ -26031,7 +24950,7 @@ Private Function ses_mtd__fnc_register_user( _
                     Do While (r <= lngRows) And (Not booDuplicate)
                          If VBA.IsNumeric(vecMat(r, 1&)) Then
                               Let lngCurId = VBA.CLng(vecMat(r, 1&))
-                              If lngCurId > lngMaxId Then Let lngMaxId = lngCurId
+                              If lngCurId > LngMaxId Then Let LngMaxId = lngCurId
                          End If
 
                          If VBA.StrComp(VBA.Trim$(VBA.CStr(vecMat(r, 2&))), strCleanUser, vbTextCompare) = 0& Then
@@ -26051,9 +24970,8 @@ Private Function ses_mtd__fnc_register_user( _
           End If
      End If
 
-     ' 5. Append new user record atomically via COM-Edge helper
      If booPass Then
-          Let vecNewRow(1&, 1&) = lngMaxId + 1&
+          Let vecNewRow(1&, 1&) = LngMaxId + 1&
           Let vecNewRow(1&, 2&) = strCleanUser
           Let vecNewRow(1&, 3&) = StrCredentials
           Let vecNewRow(1&, 4&) = strCleanRole
@@ -26063,7 +24981,7 @@ Private Function ses_mtd__fnc_register_user( _
           Let booPass = res_asset__fnc_append_block_to_list_object(lstUsr, vecNewRow, StrError, False)
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
@@ -26071,7 +24989,6 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
 
      Let ses_mtd__fnc_register_user = booPass
 
-     ' CLEANUP ZONE ------------------------------------------------
      Set lo = Nothing
      Set Ws = Nothing
      Set lstUsr = Nothing
@@ -26083,6 +25000,11 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
 
 End Function
+
+'===============================================================================
+' PUBLIC AREA XSA INTERFACE
+'===============================================================================
+
 Public Function XSAGetTablePathLOByName(ByVal YourWorkBook As Excel.Workbook, ByVal YourTableName As String) As String
 
      On Error GoTo EH
@@ -26093,6 +25015,7 @@ EH:
      Call xsa_core__prc_error_show("XSAGetTablePathLOByName" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAGetTablePathLOByLO(ByVal YourListObject As Excel.ListObject) As String
 
      On Error GoTo EH
@@ -26103,6 +25026,7 @@ EH:
      Call xsa_core__prc_error_show("XSAGetTablePathLOByLO" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Sub XSACRUDReset(Optional ByVal Action As En_XSA_RESETCRUD = xsaResetALL)
 
      On Error GoTo EH
@@ -26113,66 +25037,62 @@ EH:
      Call xsa_core__prc_error_show("XSACRUDReset" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Sub
+
 Public Function XSAToDouble(ByVal VarValue As Variant) As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSAToDouble = sdk_mtd__fnc_to_double(VarValue)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAToDouble" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAToString(ByVal VarValue As Variant) As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSAToString = sdk_mtd__fnc_to_string(VarValue)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAToString" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAToDate(ByVal VarValue As Variant) As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSAToDate = sdk_mtd__fnc_to_date(VarValue)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAToDate" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAToBoolean(ByVal VarValue As Variant) As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSAToBoolean = sdk_mtd__fnc_to_boolean(VarValue)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAToBoolean" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAToValue(ByVal VarValue As Variant) As String
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSAToValue = sdk_mtd__fnc_to_value(VarValue)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAToValue" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSATransaction( _
      ByVal Action As En_XSA_TRANSANCTION_ACTION, _
      Optional ByVal TargetTables As Variant = Empty) As Boolean
@@ -26200,6 +25120,7 @@ EH:
      Call xsa_core__prc_error_show("XSATransaction" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSADBCreate( _
      ByVal StrQuery As String, _
      Optional ByVal EnSysSheetVisibility As Excel.XlSheetVisibility = xlSheetVeryHidden) As Boolean
@@ -26210,6 +25131,7 @@ EH:
      Call xsa_core__prc_error_show("XSADBCreate" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSADBDrop( _
      ByVal StrDBName As String, _
      Optional ByVal DropMaster As En_XSA_DBMS_MODE = xsaDBMSNoDropMaster, _
@@ -26223,40 +25145,43 @@ Public Function XSADBDrop( _
 EH:
      Call xsa_core__prc_error_show("XSADBDrop" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Function
+
 Public Function XSADBUse(ByVal StrDBName As String) As Boolean
      On Error GoTo EH
      Let XSADBUse = dbms_mtd__fnc_use_db(StrDBName)
 EH:
      Call xsa_core__prc_error_show("XSADBUse" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Function
+
 Public Function XSATableAlter(ByVal StrQuery As String) As Boolean
      On Error GoTo EH
      Let XSATableAlter = dbms_mtd__fnc_ddl_dispatcher(StrQuery)
 EH:
      Call xsa_core__prc_error_show("XSATableAlter" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Function
+
 Public Function XSATableDrop(ByVal StrQuery As String) As Boolean
      On Error GoTo EH
      Let XSATableDrop = dbms_mtd__fnc_ddl_dispatcher(StrQuery, True)
 EH:
      Call xsa_core__prc_error_show("XSATableDrop" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Function
+
 Public Function XSATableCreate(ByVal StrQuery As String) As Boolean
      On Error GoTo EH
      Let XSATableCreate = dbms_mtd__fnc_ddl_dispatcher(StrQuery)
 EH:
      Call xsa_core__prc_error_show("XSATableCreate" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 End Function
+
 Public Function XSASesOpenSession( _
      ByVal StrUserName As String, _
      Optional ByVal StrCredentials As String = VBA.vbNullString) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "XSASesOpenSession"
      Dim strErr As String
      Dim booOk As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let pStrMsgResponse = VBA.vbNullString
@@ -26270,7 +25195,7 @@ Public Function XSASesOpenSession( _
           Let pStrMsgResponse = "OK (Session opened for '" & m_udtSession.UserName & "')"
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booOk = False
           Let m_booHasError = True
@@ -26281,14 +25206,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSASesCloseSession() As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "XSASesCloseSession"
      Dim strErr As String
      Dim booOk As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let pStrMsgResponse = VBA.vbNullString
@@ -26302,7 +25226,7 @@ Public Function XSASesCloseSession() As Boolean
           Let pStrMsgResponse = "OK (Session closed cleanly)"
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booOk = False
           Let m_booHasError = True
@@ -26313,18 +25237,17 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSASesRegisterUser( _
      ByVal StrUserName As String, _
      ByVal StrCredentials As String, _
      ByVal StrRoleLevel As String, _
      Optional ByVal StrAllowedDBs As String = "*") As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "XSASesRegisterUser"
      Dim strErr As String
      Dim booOk As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let pStrMsgResponse = VBA.vbNullString
@@ -26338,7 +25261,7 @@ Public Function XSASesRegisterUser( _
           Let pStrMsgResponse = "OK (User '" & VBA.Trim$(StrUserName) & "' registered)"
      End If
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then
           Let booOk = False
           Let m_booHasError = True
@@ -26349,6 +25272,7 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSADumpBatchToRange( _
      ByRef RngStartCell As Range, _
      Optional ByVal RecordsetIndices As String = VBA.vbNullString, _
@@ -26361,18 +25285,14 @@ Public Function XSADumpBatchToRange( _
      Optional ByVal EnXSACollision As En_XSA_DUMP_COLLISION = xsaAutoShiftCollision, _
      Optional ByVal EnXSAOverwrite As En_XSA_DUMP_OVERWRITE = xsaSilentOverwrite) As Boolean
 
-     ' VARIABLES DECLARATION ZONE -------------------------------
      Const sFn As String = "XSADumpBatchToRange"
      Dim BooResult As Boolean
 
-     ' PROGRAM BODY ZONE ----------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE --------------------------------
      Let BooResult = False
      Let pStrMsgResponse = VBA.vbNullString
 
-     ' 1. DELEGATE TO EQUIPO PUBLICISTA PUBLIC API (BOOLEAN STORAGE DECOUPLED)
      Let BooResult = XSADumpBatch( _
           pColRecordsets, _
           pRecordsetsStructureArray, _
@@ -26391,7 +25311,7 @@ Public Function XSADumpBatchToRange( _
           EnXSAOverwrite, _
           pStrMsgResponse)
 
-EH:  ' PROGRAM FOOTER ZONE --------------------------------------
+EH:
      If VBA.Err.Number <> 0& Then Let BooResult = False
      Let XSADumpBatchToRange = BooResult
      Call xsa_core__prc_error_show( _
@@ -26399,69 +25319,64 @@ EH:  ' PROGRAM FOOTER ZONE --------------------------------------
           vbInformation)
 
 End Function
+
 Public Function XSASet(ByVal StrQuery As String, Optional ByRef VecBulkData As Variant = Empty) As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSASet = crud_mtd__fnc_xsa(StrQuery, VecBulkData, EnExpectedOp:=xsaSETQ)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSASet" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAGet(ByVal StrQuery As String, Optional ByVal RecordsetType As En_XSA_SELECT_TYPE = xsaAsObject) As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let pEnSelectType = RecordsetType
      Let XSAGet = crud_mtd__fnc_xsa(StrQuery, EnRecordsetType:=RecordsetType, EnExpectedOp:=xsaGETQ)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAGet" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSAUpd(ByVal StrQuery As String, Optional ByRef VecBulkData As Variant = Empty) As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSAUpd = crud_mtd__fnc_xsa(StrQuery, VecBulkData, EnExpectedOp:=xsaUPDQ)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSAUpd" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSADel(ByVal StrQuery As String) As Boolean
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
-     ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let XSADel = crud_mtd__fnc_xsa(StrQuery, EnExpectedOp:=xsaDELQ)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show("XSADel" & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function
+
 Public Function XSACRUD( _
      ByVal StrQuery As String, _
      Optional ByRef VecBulkData As Variant = Empty, _
      Optional ByVal RecordsetType As En_XSA_SELECT_TYPE = xsaAsObject) As Boolean
 
-     ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "XSACRUD"
 
-     ' PROGRAM BODY ZONE -------------------------------------------
      On Error GoTo EH
 
      Let XSACRUD = crud_mtd__fnc_xsa(StrQuery, VecBulkData, RecordsetType, 0&)
 
-EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
+EH:
      Call xsa_core__prc_error_show(sFn & VBA.vbNewLine & "Number: " & VBA.Err.Number & VBA.vbNewLine & "Description: " & VBA.Err.Description, vbInformation)
 
 End Function

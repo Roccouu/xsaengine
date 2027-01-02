@@ -8455,7 +8455,7 @@ End Function
 ' 06/12/26     Roccou & Gemini     Created atomic hex validator (Frost Atomic)
 ' ----------------------------------------------------------
 Private Function res_atom__fnc_is_valid_hex_string( _
-     ByVal StrCandidate As String, _
+     ByVal strCandidate As String, _
      ByRef StrError As String) As Boolean
 
      ' VARIABLES DECLARATION ZONE -------------------------------
@@ -8470,13 +8470,13 @@ Private Function res_atom__fnc_is_valid_hex_string( _
 
      ' VARIABLES ASIGNATION ZONE --------------------------------
      Let strCh = VBA.vbNullString
-     Let lngLen = VBA.Len(StrCandidate)
+     Let lngLen = VBA.Len(strCandidate)
      Let lngIdx = 1&
      Let booValid = (lngLen >= 2&) And ((lngLen Mod 2&) = 0&)
 
      ' 1. Scan every character enforcing [0-9A-Fa-f] range (Single Exit)
      Do While (lngIdx <= lngLen) And booValid
-          Let strCh = VBA.Mid$(StrCandidate, lngIdx, 1&)
+          Let strCh = VBA.Mid$(strCandidate, lngIdx, 1&)
           If Not (((strCh >= "0") And (strCh <= "9")) Or _
                   ((strCh >= "A") And (strCh <= "F")) Or _
                   ((strCh >= "a") And (strCh <= "f"))) Then
@@ -12389,7 +12389,7 @@ Private Function res_util__fnc_eval_atomic_predicate( _
      Dim strLhsExpr As String
      Dim strRhsExpr As String
      Dim strPattern As String
-     Dim StrCandidate As String
+     Dim strCandidate As String
      Dim strOp As String
      Dim booNot As Boolean
      Dim booRes As Boolean
@@ -12522,11 +12522,11 @@ Private Function res_util__fnc_eval_atomic_predicate( _
                Else
                     Let strPattern = VBA.CStr(varRhsVal)
                     If VBA.IsNull(varLhsVal) Or VBA.IsEmpty(varLhsVal) Then
-                         Let StrCandidate = VBA.vbNullString
+                         Let strCandidate = VBA.vbNullString
                     Else
-                         Let StrCandidate = VBA.CStr(varLhsVal)
+                         Let strCandidate = VBA.CStr(varLhsVal)
                     End If
-                    Let booMatched = res_asset__fnc_eval_like_regex(StrCandidate, strPattern, False, StrError)
+                    Let booMatched = res_asset__fnc_eval_like_regex(strCandidate, strPattern, False, StrError)
                     If booNot Then Let booRes = Not booMatched Else Let booRes = booMatched
                End If
                Let booDone = True
@@ -12578,7 +12578,7 @@ EH:  ' CLEANUP ZONE ---------------------------------------------
      Let strLhsExpr = VBA.vbNullString
      Let strRhsExpr = VBA.vbNullString
      Let strPattern = VBA.vbNullString
-     Let StrCandidate = VBA.vbNullString
+     Let strCandidate = VBA.vbNullString
 
      ' PROGRAM FOOTER ZONE --------------------------------------
      Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
@@ -15488,6 +15488,207 @@ End Function
 ' ------------------------------------------------------------------------------
 ' 04/12/26      Roccou & Gemini     Created (Frost Atomic / COM-Edge / SkyGuard)
 ' ------------------------------------------------------------------------------
+' ------------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Validates the complete placement of a worksheet table against
+'               the real column and row limits of wsTarget.
+' Arguments:    wsTarget - Worksheet receiving the table
+'               lngRowStart - First table row
+'               lngTableRows - Number of table rows
+'               lngColStart - First table column
+'               lngTableWidth - Number of table columns
+'               strError - ByRef validation error accumulator
+' Returns:      Boolean - True when the complete table fits in wsTarget
+' ------------------------------------------------------------------------------
+' Date          Developer           Action
+' ------------------------------------------------------------------------------
+' 28/12/26      Roccou & Gemini     Created (Technical table-fit validation)
+' ------------------------------------------------------------------------------
+Private Function dbms_asset__fnc_validate_table_fit(ByVal wsTarget As Excel.Worksheet, ByVal lngRowStart As Long, ByVal lngTableRows As Long, ByVal lngColStart As Long, ByVal lngTableWidth As Long, ByRef StrError As String) As Boolean
+
+    ' VARIABLES DECLARATION ZONE ----------------------------------
+    Const sFn As String = "dbms_asset__fnc_validate_table_fit"
+    Dim lngColumnsCount As Long
+    Dim lngRowsCount As Long
+    Dim lngColFinal As Long
+    Dim lngRowFinal As Long
+    Dim booPass As Boolean
+
+    ' VARIABLES ASIGNATION ZONE -----------------------------------
+    Let booPass = False
+    Let lngColumnsCount = 0&
+    Let lngRowsCount = 0&
+    Let lngColFinal = 0&
+    Let lngRowFinal = 0&
+    Let StrError = VBA.vbNullString
+
+    ' PROGRAM BODY ZONE -------------------------------------------
+    On Error GoTo EH
+
+    If wsTarget Is Nothing Then
+         Let StrError = sFn & ": Target worksheet is Nothing."
+    Else
+         Let lngColumnsCount = wsTarget.Columns.Count
+         Let lngRowsCount = wsTarget.Rows.Count
+         Let lngColFinal = lngColStart + lngTableWidth - 1&
+         Let lngRowFinal = lngRowStart + lngTableRows - 1&
+
+         If lngTableRows <= 0& Then
+              Let StrError = sFn & ": Table rows must be greater than zero."
+         ElseIf lngTableWidth <= 0& Then
+              Let StrError = sFn & ": Table width must be greater than zero."
+         ElseIf lngTableWidth > lngColumnsCount Then
+              Let StrError = sFn & ": Table width exceeds worksheet column limit."
+         ElseIf lngRowStart <= 0& Then
+              Let StrError = sFn & ": Table row start must be greater than zero."
+         ElseIf lngColStart <= 0& Then
+              Let StrError = sFn & ": Table column start must be greater than zero."
+         ElseIf lngColFinal > lngColumnsCount Then
+              Let StrError = sFn & ": Table placement exceeds worksheet column limit."
+         ElseIf lngRowFinal > lngRowsCount Then
+              Let StrError = sFn & ": Table placement exceeds worksheet row limit."
+         Else
+              Let booPass = True
+         End If
+    End If
+
+EH: ' PROGRAM FOOTER ZONE -----------------------------------------
+    If VBA.Err.Number <> 0& Then
+         Let booPass = False
+         If VBA.LenB(StrError) = 0& Then Let StrError = sFn & ": " & VBA.Err.Description
+    End If
+    Let dbms_asset__fnc_validate_table_fit = booPass
+    Let lngColumnsCount = 0&
+    Let lngRowsCount = 0&
+    Let lngColFinal = 0&
+    Let lngRowFinal = 0&
+    Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+End Function
+
+' --------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Sanitizes a worksheet name for Excel and pagination.
+' Arguments:    strInput - Source worksheet name
+' Returns:      String - Sanitized worksheet name
+' --------------------------------------------------------------------------
+' Date          Developer           Action
+' --------------------------------------------------------------------------
+' 28/12/26      Roccou & Gemini     Refactored (Architectural pattern)
+' --------------------------------------------------------------------------
+Private Function dbms_asset__fnc_sanitize_sheet_name(ByVal strInput As String) As String
+
+    ' VARIABLES DECLARATION ZONE ----------------------------------
+     Const sFn As String = "dbms_asset__fnc_sanitize_sheet_name"
+     Dim strResult As String
+    Dim lngIndex As Long
+     Dim strChar As String
+     Dim booPass As Boolean
+
+    ' VARIABLES ASIGNATION ZONE -----------------------------------
+    Let strResult = VBA.vbNullString
+    Let lngIndex = 0&
+    Let strChar = VBA.vbNullString
+    Let booPass = False
+
+    ' PROGRAM BODY ZONE -------------------------------------------
+     On Error GoTo EH
+
+     Let strResult = VBA.Trim$(strInput)
+     If VBA.LenB(strResult) = 0& Then Let strResult = "Sheet"
+
+    For lngIndex = 1& To VBA.Len(strResult)
+         Let strChar = VBA.Mid$(strResult, lngIndex, 1&)
+          If VBA.InStr(1&, ":\/?*[]'", strChar, vbBinaryCompare) > 0& Then
+              Let strResult = VBA.Left$(strResult, lngIndex - 1&) & "_" & VBA.Mid$(strResult, lngIndex + 1&)
+          End If
+    Next lngIndex
+
+     If VBA.Len(strResult) > 31& Then Let strResult = VBA.Left$(strResult, 31&)
+     If VBA.Right$(strResult, 1&) = "'" Then Let strResult = VBA.Left$(strResult, VBA.Len(strResult) - 1&) & "_"
+    Let booPass = True
+
+EH: ' PROGRAM FOOTER ZONE -----------------------------------------
+    If VBA.Err.Number <> 0& Then
+         Let booPass = False
+         Let strResult = "Sheet"
+    End If
+    Let dbms_asset__fnc_sanitize_sheet_name = strResult
+    Let lngIndex = 0&
+    Let strChar = VBA.vbNullString
+     Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+End Function
+
+' --------------------------------------------------------------------------
+' FUNCTION INFORMATION ZONE
+' Comments:     Returns a unique worksheet name, preserving the base name when
+'               unused and applying numeric suffixes from 2 onward.
+' Arguments:    WbkTarget - Destination workbook
+'               strBase - Preferred worksheet name
+' Returns:      String - Unique sanitized worksheet name
+' --------------------------------------------------------------------------
+' Date          Developer           Action
+' --------------------------------------------------------------------------
+' 28/12/26      Roccou & Gemini     Refactored (Base-first pagination)
+' --------------------------------------------------------------------------
+Private Function dbms_asset__fnc_next_sheet_name(ByRef WbkTarget As Excel.Workbook, ByVal strBase As String) As String
+
+    ' VARIABLES DECLARATION ZONE ----------------------------------
+     Const sFn As String = "dbms_asset__fnc_next_sheet_name"
+     Dim strResult As String
+     Dim strCandidate As String
+     Dim lngIndex As Long
+     Dim wsScan As Excel.Worksheet
+     Dim booExists As Boolean
+    Dim booPass As Boolean
+
+    ' VARIABLES ASIGNATION ZONE -----------------------------------
+    Let strResult = VBA.vbNullString
+    Let strCandidate = VBA.vbNullString
+    Let lngIndex = 2&
+    Let booExists = False
+    Let booPass = False
+
+    ' PROGRAM BODY ZONE -------------------------------------------
+     On Error GoTo EH
+
+     Let strResult = dbms_asset__fnc_sanitize_sheet_name(strBase)
+    If WbkTarget Is Nothing Then
+         Let booPass = True
+    Else
+         Let strCandidate = strResult
+         Let booExists = False
+          For Each wsScan In WbkTarget.Worksheets
+              If VBA.StrComp(wsScan.Name, strCandidate, vbTextCompare) = 0& Then
+                   Let booExists = True
+              End If
+          Next wsScan
+
+         Do While booExists
+              Let strCandidate = VBA.Left$(strResult, 31& - VBA.Len(VBA.CStr(lngIndex)) - 1&) & "_" & VBA.CStr(lngIndex)
+              Let booExists = False
+              For Each wsScan In WbkTarget.Worksheets
+                   If VBA.StrComp(wsScan.Name, strCandidate, vbTextCompare) = 0& Then
+                        Let booExists = True
+                   End If
+              Next wsScan
+              If Not booExists Then Let strResult = strCandidate
+              If booExists Then Let lngIndex = lngIndex + 1&
+         Loop
+         Let booPass = True
+    End If
+
+EH: ' PROGRAM FOOTER ZONE -----------------------------------------
+    If VBA.Err.Number <> 0& Then
+         Let booPass = False
+         Let strResult = "Sheet"
+    End If
+    Let dbms_asset__fnc_next_sheet_name = strResult
+    Let strCandidate = VBA.vbNullString
+    Let lngIndex = 0&
+    Set wsScan = Nothing
+    Call xsa_core__prc_error_raise(sFn, VBA.Err.Description)
+End Function
+
 Private Function dbms_asset__fnc_create_physical_list_object( _
      ByRef WbkTarget As Excel.Workbook, _
      ByVal strSheetName As String, _
@@ -15497,7 +15698,9 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
      Optional ByVal StrAnchorCell As String = VBA.vbNullString, _
      Optional ByVal StrTableStyle As String = "TableStyleMedium2", _
      Optional ByVal EnVisibility As Excel.XlSheetVisibility = xlSheetVisible, _
-     Optional ByRef StrError As String = VBA.vbNullString) As Boolean
+     Optional ByRef StrError As String = VBA.vbNullString, _
+     Optional ByRef strResolvedSheet As String = VBA.vbNullString, _
+     Optional ByRef strResolvedAnchor As String = VBA.vbNullString) As Boolean
 
      ' VARIABLES DECLARATION ZONE ----------------------------------
      Const sFn As String = "dbms_asset__fnc_create_physical_list_object"
@@ -15514,6 +15717,16 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
      Dim lngColLow As Long
      Dim lngColCount As Long
      Dim lngLastRow As Long
+     Dim lngColInicio As Long
+     Dim lngColFinalAnterior As Long
+     Dim lngColFinal As Long
+     Dim lngRowStart As Long
+     Dim lngNextCol As Long
+     Dim booExplicitAnchor As Boolean
+     Dim booScreenUpdating As Boolean
+     Dim booEnableEvents As Boolean
+     Dim lngCalculation As Long
+     Dim booStateCaptured As Boolean
      Dim c As Long
      Dim booDummyAF As Boolean
      Dim booDummyTot As Boolean
@@ -15525,7 +15738,15 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
 
      ' VARIABLES ASIGNATION ZONE -----------------------------------
      Let booPass = True
-     Let strCleanSheet = VBA.Trim$(strSheetName)
+     Let booStateCaptured = False
+     Let booScreenUpdating = Application.ScreenUpdating
+     Let booEnableEvents = Application.EnableEvents
+     Let lngCalculation = Application.Calculation
+     Let booStateCaptured = True
+     Call res_util__prc_excel_alternate_optimizations(False)
+     Let strResolvedSheet = VBA.vbNullString
+     Let strResolvedAnchor = VBA.vbNullString
+     Let strCleanSheet = dbms_asset__fnc_sanitize_sheet_name(strSheetName)
      Let strCleanLO = VBA.Trim$(StrPhysicalName)
 
      If (WbkTarget Is Nothing) Or (VBA.LenB(strCleanSheet) = 0&) Or (VBA.LenB(strCleanLO) = 0&) Then
@@ -15567,24 +15788,69 @@ Private Function dbms_asset__fnc_create_physical_list_object( _
      If booPass Then
           Let lngColLow = LBound(vecHeaders)
           Let lngColCount = (UBound(vecHeaders) - lngColLow) + 1&
+          If lngColCount <= 0& Or lngColCount > wsTarget.Columns.Count Then
+               Let booPass = False
+               Let StrError = sFn & ": Table width must be between 1 and " & VBA.CStr(wsTarget.Columns.Count) & " columns."
+          End If
+     End If
 
-          If VBA.LenB(VBA.Trim$(StrAnchorCell)) > 0& Then
+     If booPass Then
+          Let booExplicitAnchor = (VBA.LenB(VBA.Trim$(StrAnchorCell)) > 0&)
+
+          If booExplicitAnchor Then
                Set rngAnchor = wsTarget.Range(VBA.Trim$(StrAnchorCell)).Cells(1&, 1&)
+               Let lngRowStart = rngAnchor.Row
+               Let lngColInicio = rngAnchor.Column
           Else
-               If (wsTarget.ListObjects.Count = 0&) And (Excel.Application.WorksheetFunction.CountA(wsTarget.Cells) = 0&) Then
-                    Set rngAnchor = wsTarget.Range("B2")
+               Let lngRowStart = 2&
+               Let lngColInicio = 2&
+
+               If VBA.LenB(VBA.Trim$(VBA.CStr(wsTarget.Range("B2").Value2))) = 0& Then
+                   Let lngColInicio = 2&
                Else
-                    Let lngLastRow = wsTarget.UsedRange.Row + wsTarget.UsedRange.Rows.Count - 1&
-                    Set rngAnchor = wsTarget.Cells(lngLastRow + 3&, 2&)
+                   Let lngColFinalAnterior = 0&
+                    For Each loScan In wsTarget.ListObjects
+                         Let lngNextCol = loScan.HeaderRowRange.Column + loScan.HeaderRowRange.Columns.Count - 1&
+                        If lngNextCol > lngColFinalAnterior Then Let lngColFinalAnterior = lngNextCol
+                    Next loScan
+                    If wsTarget.UsedRange.Columns.Count > 0& Then
+                         Let lngNextCol = wsTarget.UsedRange.Column + wsTarget.UsedRange.Columns.Count - 1&
+                        If lngNextCol > lngColFinalAnterior Then Let lngColFinalAnterior = lngNextCol
+                    End If
+                   If lngColFinalAnterior <= 0& Then Let lngColFinalAnterior = 2&
+                   Let lngColInicio = lngColFinalAnterior + 2&
+               End If
+
+               Set rngAnchor = wsTarget.Cells(lngRowStart, lngColInicio)
+          End If
+
+          Let lngColFinal = lngColInicio + lngColCount - 1&
+          If Not dbms_asset__fnc_validate_table_fit(wsTarget, lngRowStart, 1&, lngColInicio, lngColCount, StrError) Then
+               Let strCleanSheet = dbms_asset__fnc_next_sheet_name(WbkTarget, strCleanSheet)
+               Set wsTarget = WbkTarget.Worksheets.Add(After:=WbkTarget.Worksheets(WbkTarget.Worksheets.Count))
+               Let wsTarget.Name = strCleanSheet
+               Let wsTarget.Visible = EnVisibility
+               Let lngRowStart = 2&
+               Let lngColInicio = 1&
+               Let lngColFinal = lngColInicio + lngColCount - 1&
+               Set rngAnchor = wsTarget.Cells(lngRowStart, lngColInicio)
+
+               If Not dbms_asset__fnc_validate_table_fit(wsTarget, lngRowStart, 1&, lngColInicio, lngColCount, StrError) Then
+                    Let booPass = False
                End If
           End If
 
-          Set rngHeaders = rngAnchor.Resize(1&, lngColCount)
+          If booPass Then
+               Set rngHeaders = rngAnchor.Resize(1&, lngColCount)
+               Let booPass = ResUtilFncValidateRangeSafety( _
+                    rngHeaders, True, True, pBooSilenceMode, StrError, _
+                    False, True, booDummyAF, booDummyTot, booDummyFrm, Nothing)
+          End If
 
-          ' [SLOT: SKYGUARD_DDL_CREATE] - Validate target area + perimeter gap safety
-          Let booPass = ResUtilFncValidateRangeSafety( _
-               rngHeaders, True, True, pBooSilenceMode, StrError, _
-               False, True, booDummyAF, booDummyTot, booDummyFrm, Nothing)
+          If booPass Then
+               Let strResolvedSheet = wsTarget.Name
+               Let strResolvedAnchor = rngAnchor.Address(False, False)
+          End If
      End If
 
      ' 4. Write headers in 1 bulk COM call, create ListObject, and format columns
@@ -15622,6 +15888,13 @@ EH:  ' PROGRAM FOOTER ZONE -----------------------------------------
      If VBA.Err.Number <> 0& Then
           Let booPass = False
           Let StrError = sFn & ": " & VBA.Err.Description
+     End If
+
+     Call res_util__prc_excel_alternate_optimizations(True)
+     If booStateCaptured Then
+          Let Application.ScreenUpdating = booScreenUpdating
+          Let Application.EnableEvents = booEnableEvents
+          Let Application.Calculation = lngCalculation
      End If
 
      Let dbms_asset__fnc_create_physical_list_object = booPass
@@ -18561,6 +18834,9 @@ Private Function dbms_core__fnc_execute_create_table( _
      Dim strSheet As String
      Dim strAnchor As String
      Dim strStyle As String
+     Dim strResolvedSheet As String
+     Dim strResolvedAnchor As String
+     Dim strRegistrySchema As String
      Dim booPass As Boolean
      Dim lngNextRegId As Long
      Dim lngNextRelId As Long
@@ -18604,7 +18880,8 @@ Private Function dbms_core__fnc_execute_create_table( _
           If VBA.LenB(strSheet) = 0& Then Let strSheet = m_udtActiveDB.DefaultSheetName
           Let strPhysName = "lo_" & m_udtActiveDB.DbName & "_" & strTableName
           Let booPass = dbms_asset__fnc_create_physical_list_object( _
-               ThisWorkbook, strSheet, strPhysName, vecHeaders, vecTypes, strAnchor, strStyle, xlSheetVisible, StrError)
+               ThisWorkbook, strSheet, strPhysName, vecHeaders, vecTypes, strAnchor, strStyle, xlSheetVisible, _
+               StrError, strResolvedSheet, strResolvedAnchor)
      End If
 
      ' 4. Register table in tbl_xsa_reg and inline FKs in tbl_xsa_rel
@@ -18619,8 +18896,13 @@ Private Function dbms_core__fnc_execute_create_table( _
           Let lngNextRegId = IIf(lstReg.DataBodyRange Is Nothing, 1&, lstReg.ListRows.Count + 1&)
           Let vecRegRow(1&, 1&) = lngNextRegId: Let vecRegRow(1&, 2&) = m_udtActiveDB.DbName
           Let vecRegRow(1&, 3&) = strTableName: Let vecRegRow(1&, 4&) = strPhysName
-          Let vecRegRow(1&, 5&) = strSheet: Let vecRegRow(1&, 6&) = strAIField
-          Let vecRegRow(1&, 7&) = 0&: Let vecRegRow(1&, 8&) = strSchemaDef
+          Let vecRegRow(1&, 5&) = strResolvedSheet: Let vecRegRow(1&, 6&) = strAIField
+          Let vecRegRow(1&, 7&) = 0&
+          Let strRegistrySchema = strSchemaDef
+          If (VBA.LenB(strResolvedSheet) > 0&) And (VBA.LenB(strResolvedAnchor) > 0&) Then
+               Let strRegistrySchema = strRegistrySchema & "|__XSA_AT__=" & strResolvedSheet & "!" & strResolvedAnchor
+          End If
+          Let vecRegRow(1&, 8&) = strRegistrySchema
           Let booPass = res_asset__fnc_append_block_to_list_object(lstReg, vecRegRow, StrError, False)
      End If
 
